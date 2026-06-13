@@ -110,9 +110,7 @@
                             @if(!empty($deliveryZone))
                                 <textarea class="d-none" id="existing-delivery-zone">{{$deliveryZone}}</textarea>
                             @endif
-                            <div class="place-autocomplete-card" id="place-autocomplete-card">
-                                <p>Search for a place here:</p>
-                            </div>
+                            <div id="place-autocomplete-card"></div>
                             <div id="map" style="height: 500px;" class="mb-3 border"></div>
                             <div class="mb-3">
                                 <label for="zone-name" class="form-label required">{{ __('labels.zone_name') }}</label>
