@@ -562,44 +562,16 @@
         toggleCustomSmsFields();
         toggleFirebaseFields();
         validateMutuallyExclusiveSettings();
-        updateSmsGatewayDisplay();
-
-        // Function to update SMS gateway display with priority logic
-        function updateSmsGatewayDisplay() {
-            const customSmsEnabled = customSmsToggle.checked;
-            const firebaseEnabled = firebaseToggle.checked;
-            const gatewayElement = document.getElementById('activeSmsGateway');
-
-            let gateway = '';
-            let badgeClass = 'bg-secondary';
-
-            // Custom SMS has priority over Firebase
-            if (customSmsEnabled) {
-                gateway = 'Custom (Priority)';
-                badgeClass = 'bg-primary';
-            } else if (firebaseEnabled) {
-                gateway = 'Firebase';
-                badgeClass = 'bg-success';
-            } else {
-                gateway = 'Not Set';
-                badgeClass = 'bg-secondary';
-            }
-
-            gatewayElement.textContent = gateway;
-            gatewayElement.className = `badge ${badgeClass}`;
-        }
 
         // Update SMS gateway display when toggles change
         customSmsToggle.addEventListener('change', () => {
             toggleCustomSmsFields();
             validateMutuallyExclusiveSettings();
-            updateSmsGatewayDisplay();
         });
 
         firebaseToggle.addEventListener('change', () => {
             toggleFirebaseFields();
             validateMutuallyExclusiveSettings();
-            updateSmsGatewayDisplay();
         });
 
         googleLoginToggle.addEventListener('change', validateMutuallyExclusiveSettings);
