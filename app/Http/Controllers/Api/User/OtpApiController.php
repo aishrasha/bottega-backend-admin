@@ -35,7 +35,7 @@ class OtpApiController extends Controller
     public function sendOtp(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'email' => 'required_without:mobile|nullable|email',
+            // 'email' => 'required_without:mobile|nullable|email',
             'mobile' => 'required_without:email|nullable|string',
         ]);
 
@@ -43,14 +43,17 @@ class OtpApiController extends Controller
             return ApiResponseType::sendJsonResponse(false, 'Validation failed', ['errors' => $validator->errors()]);
         }
 
-        if ($request->filled('email')) {
-            $result = $this->otpService->sendOtpToEmail($request->input('email'));
-            $identifier = $request->input('email');
-        } else {
-            $mobile = $request->input('mobile');
-            $result = $this->otpService->sendOtp($mobile);
-            $identifier = $mobile;
-        }
+            $result = $this->otpService->sendOtpToEmail($request->input('mobile'));
+            $identifier = $request->input('mobile');
+
+        // if ($request->filled('email')) {
+        //     $result = $this->otpService->sendOtpToEmail($request->input('email'));
+        //     $identifier = $request->input('email');
+        // } else {
+        //     $mobile = $request->input('mobile');
+        //     $result = $this->otpService->sendOtp($mobile);
+        //     $identifier = $mobile;
+        // }
 
         Log::info('Send OTP Response', ['identifier' => $identifier, 'result' => $result]);
 
@@ -84,16 +87,20 @@ class OtpApiController extends Controller
         }
 
         $otp = $request->input('otp');
-        $useEmail = $request->filled('email');
+        // $useEmail = $request->filled('email');
+         $useEmail = $request->filled('mobile');
 
-        if ($useEmail) {
-            $email = $request->input('email');
-            $verificationResult = $this->otpService->verifyOtpByEmail($email, $otp);
-        } else {
-            $mobile = $request->input('mobile');
-            $sanitizedMobile = $this->otpService->sanitizeMobile($mobile);
-            $verificationResult = $this->otpService->verifyOtp($sanitizedMobile, $otp);
-        }
+          $email = $request->input('mobile');
+         $verificationResult = $this->otpService->verifyOtpByEmail($email, $otp);
+
+        // if ($useEmail) {
+        //     $email = $request->input('email');
+        //     $verificationResult = $this->otpService->verifyOtpByEmail($email, $otp);
+        // } else {
+        //     $mobile = $request->input('mobile');
+        //     $sanitizedMobile = $this->otpService->sanitizeMobile($mobile);
+        //     $verificationResult = $this->otpService->verifyOtp($sanitizedMobile, $otp);
+        // }
 
         if (!$verificationResult['success']) {
             return ApiResponseType::sendJsonResponse(false, $verificationResult['message'], $verificationResult);
