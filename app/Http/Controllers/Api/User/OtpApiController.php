@@ -35,55 +35,33 @@ class OtpApiController extends Controller
     public function sendOtp(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'mobile' => 'required|string',
+            'email' => 'required_without:mobile|nullable|email',
+            'mobile' => 'required_without:email|nullable|string',
         ]);
 
         if ($validator->fails()) {
-            return ApiResponseType::sendJsonResponse(
-                false,
-                'Validation failed',
-                ['errors' => $validator->errors()]
-            );
+            return ApiResponseType::sendJsonResponse(false, 'Validation failed', ['errors' => $validator->errors()]);
         }
 
-        $mobile = $request->input('mobile');
+        if ($request->filled('email')) {
+            $result = $this->otpService->sendOtpToEmail($request->input('email'));
+            $identifier = $request->input('email');
+        } else {
+            $mobile = $request->input('mobile');
+            $result = $this->otpService->sendOtp($mobile);
+            $identifier = $mobile;
+        }
 
-        // Send OTP
-        $result = $this->otpService->sendOtp($mobile);
-
-        Log::info('Send OTP Response', [
-            'input_mobile' => $mobile,
-            'result' => $result
-        ]);
+        Log::info('Send OTP Response', ['identifier' => $identifier, 'result' => $result]);
 
         if ($result['success']) {
-            Log::info('Send OTP Success Response', [
-                'mobile' => $mobile,
-                'expires_in' => $result['expires_in'],
-                'message' => $result['message']
+            return ApiResponseType::sendJsonResponse(true, $result['message'], [
+                'identifier' => $identifier,
+                'expires_in' => $result['expires_in']
             ]);
-
-            return ApiResponseType::sendJsonResponse(
-                true,
-                $result['message'],
-                [
-                    'mobile' => $mobile,
-                    'expires_in' => $result['expires_in']
-                ]
-            );
         }
 
-        Log::error('Send OTP Failed Response', [
-            'mobile' => $mobile,
-            'error_message' => $result['message'],
-            'debug_info' => $result['debug'] ?? []
-        ]);
-
-        return ApiResponseType::sendJsonResponse(
-            false,
-            $result['message'],
-            $result['debug'] ?? []
-        );
+        return ApiResponseType::sendJsonResponse(false, $result['message'], $result['debug'] ?? []);
     }
 
     /**
@@ -92,66 +70,46 @@ class OtpApiController extends Controller
     public function verifyOtp(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'mobile' => 'required|string',
+            'email' => 'required_without:mobile|nullable|email',
+            'mobile' => 'required_without:email|nullable|string',
             'otp' => 'required|string|size:6',
             'name' => 'nullable|string|max:255',
-            'email' => 'nullable|email|unique:users',
             'password' => 'nullable|string|min:6|confirmed',
             'country' => 'nullable|string|max:255',
             'iso_2' => 'nullable|string|max:2',
         ]);
 
         if ($validator->fails()) {
-            return ApiResponseType::sendJsonResponse(
-                false,
-                'Validation failed',
-                ['errors' => $validator->errors()]
-            );
+            return ApiResponseType::sendJsonResponse(false, 'Validation failed', ['errors' => $validator->errors()]);
         }
 
-        $mobile = $request->input('mobile');
         $otp = $request->input('otp');
+        $useEmail = $request->filled('email');
 
-        // Sanitize mobile for consistent lookup
-        $sanitizedMobile = $this->otpService->sanitizeMobile($mobile);
-
-        // Verify OTP
-        $verificationResult = $this->otpService->verifyOtp($sanitizedMobile, $otp);
-
-        Log::info('OTP Verification Response', [
-            'mobile' => $sanitizedMobile,
-            'otp' => $otp,
-            'verification_result' => $verificationResult
-        ]);
+        if ($useEmail) {
+            $email = $request->input('email');
+            $verificationResult = $this->otpService->verifyOtpByEmail($email, $otp);
+        } else {
+            $mobile = $request->input('mobile');
+            $sanitizedMobile = $this->otpService->sanitizeMobile($mobile);
+            $verificationResult = $this->otpService->verifyOtp($sanitizedMobile, $otp);
+        }
 
         if (!$verificationResult['success']) {
-            Log::error('OTP Verification Failed Response', [
-                'mobile' => $sanitizedMobile,
-                'otp' => $otp,
-                'error_message' => $verificationResult['message'],
-                'full_response' => $verificationResult
-            ]);
-
-            return ApiResponseType::sendJsonResponse(
-                false,
-                $verificationResult['message'],
-                $verificationResult
-            );
+            return ApiResponseType::sendJsonResponse(false, $verificationResult['message'], $verificationResult);
         }
 
-        // OTP verified - now handle user authentication/registration
         try {
-            // Check if user exists (using sanitized mobile)
-            $user = User::withTrashed()->where('mobile', $sanitizedMobile)->first();
+            if ($useEmail) {
+                $user = User::withTrashed()->where('email', $email)->first();
+            } else {
+                $user = User::withTrashed()->where('mobile', $sanitizedMobile)->first();
+            }
 
             if ($user) {
-                if ($user->trashed()) {
-                    $user->restore();
-                }
-                // Existing user - log them in
-                $token = $user->createToken($sanitizedMobile)->plainTextToken;
+                if ($user->trashed()) $user->restore();
+                $token = $user->createToken($useEmail ? $email : $sanitizedMobile)->plainTextToken;
                 event(new UserLoggedIn($user));
-
                 return response()->json([
                     'success' => true,
                     'message' => __('labels.verified_successfully'),
@@ -161,36 +119,29 @@ class OtpApiController extends Controller
                 ]);
             }
 
-            // New user - check if registration data provided
             if (!$request->has('name') || !$request->has('password')) {
-                return ApiResponseType::sendJsonResponse(
-                    true,
-                     __('labels.verified_successfully'),
-                    [
-                        'new_user' => true,
-                        'mobile' => $mobile,
-                        'otp_verified' => true
-                    ]
-                );
+                return ApiResponseType::sendJsonResponse(true, __('labels.verified_successfully'), [
+                    'new_user' => true,
+                    'identifier' => $useEmail ? $email : $request->input('mobile'),
+                    'otp_verified' => true
+                ]);
             }
 
-            // Create new user
             $user = User::create([
                 'name' => $request->input('name'),
-                'email' => $request->input('email') ?? $mobile . '@zunof.app',
-                'mobile' => $sanitizedMobile,
+                'email' => $useEmail ? $email : ($request->input('email') ?? $sanitizedMobile . '@zunof.app'),
+                'mobile' => $useEmail ? null : $sanitizedMobile,
                 'iso_2' => $request->input('iso_2'),
                 'password' => Hash::make($request->input('password')),
                 'country' => $request->input('country'),
-                'mobile_verified_at' => now(),
+                'mobile_verified_at' => $useEmail ? null : now(),
+                'email_verified_at' => $useEmail ? now() : null,
             ]);
 
-            // Grant welcome wallet balance if configured
             try {
                 $systemSettingsResource = $this->settingService->getSettingByVariable(SettingTypeEnum::SYSTEM());
                 $systemSettings = $systemSettingsResource?->toArray($request)['value'] ?? [];
                 $welcomeAmount = (float)($systemSettings['welcomeWalletBalanceAmount'] ?? 0);
-
                 if ($welcomeAmount > 0) {
                     $walletService = app(WalletService::class);
                     $walletService->addBalance($user->id, [
@@ -204,8 +155,7 @@ class OtpApiController extends Controller
             }
 
             event(new UserRegistered($user));
-
-            $token = $user->createToken($mobile)->plainTextToken;
+            $token = $user->createToken($useEmail ? $email : $request->input('mobile'))->plainTextToken;
 
             return response()->json([
                 'success' => true,
@@ -216,16 +166,8 @@ class OtpApiController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            Log::error('OTP authentication failed', [
-                'mobile' => $mobile,
-                'error' => $e->getMessage()
-            ]);
-
-            return ApiResponseType::sendJsonResponse(
-                false,
-                'Authentication failed: ' . $e->getMessage(),
-                []
-            );
+            Log::error('OTP authentication failed', ['error' => $e->getMessage()]);
+            return ApiResponseType::sendJsonResponse(false, 'Authentication failed: ' . $e->getMessage(), []);
         }
     }
     /**

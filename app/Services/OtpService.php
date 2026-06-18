@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\UserOtp;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class OtpService
 {
@@ -101,27 +102,84 @@ class OtpService
     }
 
     /**
+     * Generate OTP and send via Email
+     */
+    public function sendOtpToEmail(string $email): array
+    {
+        try {
+            $otpCode = $this->generateOtpCode();
+            $expiresAt = now()->addMinutes(10);
+
+            UserOtp::updateOrCreate(
+                ['email' => $email],
+                [
+                    'otp' => $otpCode,
+                    'expires_at' => $expiresAt,
+                    'attempts' => 0,
+                    'verified_at' => null
+                ]
+            );
+
+            Mail::raw("Your OTP is: {$otpCode}. Valid for 10 minutes.", function ($msg) use ($email) {
+                $msg->to($email)->subject('Your OTP Code');
+            });
+
+            Log::info('OTP sent via email', ['email' => $email]);
+
+            return ['success' => true, 'message' => 'OTP sent successfully', 'expires_in' => 600];
+        } catch (\Exception $e) {
+            Log::error('Email OTP send failed', ['email' => $email, 'error' => $e->getMessage()]);
+            return ['success' => false, 'message' => 'Failed to send OTP: ' . $e->getMessage()];
+        }
+    }
+
+    /**
+     * Verify OTP code for an email address
+     */
+    public function verifyOtpByEmail(string $email, string $otpCode): array
+    {
+        $userOtp = UserOtp::forEmail($email)->active()->orderBy('created_at', 'desc')->first();
+
+        if (!$userOtp) {
+            return ['success' => false, 'message' => 'No active OTP found. Please request a new OTP.'];
+        }
+
+        if ($userOtp->isExpired()) {
+            return ['success' => false, 'message' => 'OTP has expired. Please request a new OTP.'];
+        }
+
+        if ($userOtp->maxAttemptsReached()) {
+            return ['success' => false, 'message' => 'Maximum verification attempts reached. Please request a new OTP.'];
+        }
+
+        if ((string)$userOtp->otp !== (string)$otpCode) {
+            $userOtp->incrementAttempts();
+            $remaining = 3 - $userOtp->attempts;
+            return ['success' => false, 'message' => "Invalid OTP. {$remaining} attempt(s) remaining.", 'remaining_attempts' => $remaining];
+        }
+
+        $userOtp->markAsVerified();
+        return ['success' => true, 'message' => 'OTP verified successfully'];
+    }
+
+    /**
      * Generate OTP and send via SMS
      */
     public function sendOtp(string $mobile): array
     {
         $sanitizedMobile = $this->sanitizeMobile($mobile);
 
-        // Debug logging
         Log::info('OTP Send Attempt', [
             'input_mobile' => $mobile,
             'sanitized_mobile' => $sanitizedMobile
         ]);
 
-        // Generate OTP
         $otpResult = $this->generateOtp($sanitizedMobile);
 
         if (!$otpResult['success']) {
             return $otpResult;
         }
 
-        // Send OTP via SMS
-        // Twilio and most SMS gateways expect +91 for India if not already present
         $smsMobile = $sanitizedMobile;
         if (strlen($smsMobile) === 10) {
             $smsMobile = '+91' . $smsMobile;
@@ -129,37 +187,18 @@ class OtpService
 
         $message = "Your OTP is: {$otpResult['otp_code']}. Valid for 10 minutes.";
 
-        Log::info('Sending SMS', [
-            'sms_mobile' => $smsMobile,
-            'otp_code' => $otpResult['otp_code'],
-            'message' => $message
-        ]);
+        Log::info('Sending SMS', ['sms_mobile' => $smsMobile, 'otp_code' => $otpResult['otp_code']]);
 
         $smsResult = $this->smsService->sendSms($smsMobile, $message);
 
         if (!$smsResult['success']) {
-            Log::error('OTP SMS sending failed', [
-                'mobile' => $smsMobile,
-                'error' => $smsResult
-            ]);
-
-            return [
-                'success' => false,
-                'message' => 'Failed to send OTP: ' . $smsResult['message'],
-                'debug' => $smsResult['debug'] ?? null
-            ];
+            Log::error('OTP SMS sending failed', ['mobile' => $smsMobile, 'error' => $smsResult]);
+            return ['success' => false, 'message' => 'Failed to send OTP: ' . $smsResult['message'], 'debug' => $smsResult['debug'] ?? null];
         }
 
-        Log::info('OTP sent successfully', [
-            'mobile' => $sanitizedMobile,
-            'otp_code' => $otpResult['otp_code']
-        ]);
+        Log::info('OTP sent successfully', ['mobile' => $sanitizedMobile]);
 
-        return [
-            'success' => true,
-            'message' => 'OTP sent successfully',
-            'expires_in' => 600 // 10 minutes in seconds
-        ];
+        return ['success' => true, 'message' => 'OTP sent successfully', 'expires_in' => 600];
     }
 
     /**

@@ -9,6 +9,7 @@ class UserOtp extends Model
 {
     protected $fillable = [
         'mobile',
+        'email',
         'otp',
         'expires_at',
         'verified_at',
@@ -51,6 +52,14 @@ class UserOtp extends Model
     public function scopeForMobile($query, string $mobile)
     {
         return $query->where('mobile', $mobile);
+    }
+
+    /**
+     * Scope to get OTPs for a specific email
+     */
+    public function scopeForEmail($query, string $email)
+    {
+        return $query->where('email', $email);
     }
 
     /**
