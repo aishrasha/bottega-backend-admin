@@ -109,7 +109,7 @@ class DeliveryZoneService
     {
         $zones = DeliveryZone::where('status', ActiveInactiveStatusEnum::ACTIVE())
             ->when($radiusKm !== null && $radiusKm > 0, function ($q) use ($radiusKm) {
-                $q->where('radius_km', '>=', $radiusKm);
+                $q->where('radius_km', '<=', $radiusKm);
             })
             ->get()
             ->filter(function ($zone) use ($latitude, $longitude) {
