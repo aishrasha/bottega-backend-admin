@@ -28,6 +28,7 @@ class GetStoreByLocation extends FormRequest
             'per_page' => 'sometimes|integer|min:1|max:100',
             'page' => 'sometimes|integer|min:1',
             'search' => 'nullable|string|max:255',
+            'radiuskm' => 'nullable|numeric|min:0',
         ];
     }
 

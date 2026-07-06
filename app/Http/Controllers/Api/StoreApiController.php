@@ -35,6 +35,8 @@ class StoreApiController extends Controller
         $longitude = (float)$validated['longitude'];
         $search = $validated['search'] ?? '';
         $perPage = $validated['per_page'] ?? 15;
+        $radiusKm = isset($validated['radiuskm']) ? (float)$validated['radiuskm'] : null;
+        $radiusKm = ($radiusKm !== null && $radiusKm <= 0) ? null : $radiusKm;
 
         // Validate coordinates
         if (!DeliveryZoneService::validateCoordinates($latitude, $longitude)) {
@@ -46,7 +48,7 @@ class StoreApiController extends Controller
         }
 
         // Get zones at the given coordinates
-        $zoneInfo = DeliveryZoneService::getZonesAtPoint($latitude, $longitude);
+        $zoneInfo = DeliveryZoneService::getZonesAtPoint($latitude, $longitude, $radiusKm);
 
         if (!$zoneInfo['exists']) {
             return ApiResponseType::sendJsonResponse(

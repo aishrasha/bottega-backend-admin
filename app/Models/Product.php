@@ -635,19 +635,28 @@ class Product extends Model implements HasMedia
             $searchTerm = $filter['search'];
 
             $query->where(function ($q) use ($searchTerm) {
+
                 $q->where('title', 'LIKE', "%{$searchTerm}%")
-                    ->orWhere('description', 'LIKE', "%{$searchTerm}%")
-                    ->orWhere('short_description', 'LIKE', "%{$searchTerm}%")
-                    ->orWhere('tags', 'LIKE', "%{$searchTerm}%")
-                    ->orWhereHas('category', function ($categoryQuery) use ($searchTerm) {
-                        $categoryQuery->where('title', 'LIKE', "%{$searchTerm}%");
-                    })
-                    ->orWhereHas('categories', function ($categoriesQuery) use ($searchTerm) {
-                        $categoriesQuery->where('title', 'LIKE', "%{$searchTerm}%");
-                    })
-                    ->orWhereHas('brand', function ($brandsQuery) use ($searchTerm) {
-                        $brandsQuery->where('title', 'LIKE', "%{$searchTerm}%");
-                    });
+                ->orWhere('description', 'LIKE', "%{$searchTerm}%")
+                ->orWhere('short_description', 'LIKE', "%{$searchTerm}%")
+                ->orWhere('tags', 'LIKE', "%{$searchTerm}%")
+
+                ->orWhereHas('category', function ($q) use ($searchTerm) {
+                    $q->where('title', 'LIKE', "%{$searchTerm}%");
+                })
+
+                ->orWhereHas('categories', function ($q) use ($searchTerm) {
+                    $q->where('title', 'LIKE', "%{$searchTerm}%");
+                })
+
+                ->orWhereHas('brand', function ($q) use ($searchTerm) {
+                    $q->where('title', 'LIKE', "%{$searchTerm}%");
+                })
+
+                ->orWhereHas('variants.storeProductVariants.store', function ($q) use ($searchTerm) {
+                    $q->where('name', 'LIKE', "%{$searchTerm}%");
+                });
+
             });
         }
 

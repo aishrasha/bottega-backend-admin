@@ -421,7 +421,7 @@ class CartService
      * @param string|null $promoCode Promo code to apply discount
      * @return array Cart data with success status and message
      */
-    public function getCart(User $user, float $latitude = null, float $longitude = null, bool $isRushDelivery = false, bool $useWallet = false, string $promoCode = null, $addressId = null): array
+    public function getCart(User $user, float $latitude = null, float $longitude = null, bool $isRushDelivery = false, bool $useWallet = false, string $promoCode = null, $addressId = null, ?float $radiusKm = null): array
     {
         try {
             DB::beginTransaction();
@@ -438,7 +438,7 @@ class CartService
 
             // Validate delivery zone and rush delivery if coordinates are provided
             if ($latitude !== null && $longitude !== null) {
-                $zoneResult = $this->validateDeliveryZone($latitude, $longitude, $isRushDelivery);
+                $zoneResult = $this->validateDeliveryZone($latitude, $longitude, $isRushDelivery, $radiusKm);
                 if (!$zoneResult['success']) {
                     return $zoneResult;
                 }
@@ -522,9 +522,9 @@ class CartService
      * @param bool $isRushDelivery Whether to use rush delivery
      * @return array Result containing success status and zone if valid
      */
-    private function validateDeliveryZone(float $latitude, float $longitude, bool $isRushDelivery): array
+    private function validateDeliveryZone(float $latitude, float $longitude, bool $isRushDelivery, ?float $radiusKm = null): array
     {
-        $zone = DeliveryZoneService::getZonesAtPoint($latitude, $longitude);
+        $zone = DeliveryZoneService::getZonesAtPoint($latitude, $longitude, $radiusKm);
         if (empty($zone) || !$zone['exists']) {
             return [
                 'success' => false,
@@ -671,10 +671,10 @@ class CartService
      * @param string|null $promoCode Promo code to apply discount
      * @return array Payment summary details
      */
-    public function getPaymentSummary(Cart $cart, float $latitude, float $longitude, bool $isRushDelivery = false, bool $useWallet = false, string $promoCode = null): array
+    public function getPaymentSummary(Cart $cart, float $latitude, float $longitude, bool $isRushDelivery = false, bool $useWallet = false, string $promoCode = null, ?float $radiusKm = null): array
     {
         try {
-            $zone = DeliveryZoneService::getZonesAtPoint($latitude, $longitude);
+            $zone = DeliveryZoneService::getZonesAtPoint($latitude, $longitude, $radiusKm);
             $isRushDeliveryAvailable = $this->isRushDeliveryAvailable($zone);
 
             // If rush delivery is requested but not available, use regular delivery

@@ -91,6 +91,7 @@ class CartApiController extends Controller
     #[QueryParameter('promo_code', description: 'Promo code to apply discount.', type: 'string', example: 'SAVE20')]
     #[QueryParameter('latitude', description: 'Latitude of the user location for zone-wise product counts', type: 'float', example: 23.11684540)]
     #[QueryParameter('longitude', description: 'Longitude of the user location for zone-wise product counts', type: 'float', example: 70.02805670)]
+    #[QueryParameter('radius_km', description: 'Filter delivery zones by radius in km. 0 or empty means no filter.', type: 'float', example: 10)]
     public function getCart(Request $request): JsonResponse
     {
         $user = Auth::user();
@@ -105,6 +106,8 @@ class CartApiController extends Controller
 
         // Get latitude and longitude from user's most recent address
         $addressId = $request->input('address_id');
+        $radiusKm = $request->input('radiuskm');
+        $radiusKm = ($radiusKm !== null && (float)$radiusKm <= 0) ? null : ($radiusKm !== null ? (float)$radiusKm : null);
 
         if (!empty($addressId)) {
             $address = Address::where(['user_id' => $user->id, 'id' => $addressId])->latest()
@@ -135,7 +138,8 @@ class CartApiController extends Controller
             isRushDelivery: $isRushDelivery,
             useWallet: $useWallet,
             promoCode: $promoCode,
-            addressId: $addressId ?? null
+            addressId: $addressId ?? null,
+            radiusKm: $radiusKm
         );
 
         return ApiResponseType::sendJsonResponse(

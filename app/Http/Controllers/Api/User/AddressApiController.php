@@ -171,7 +171,11 @@ class AddressApiController extends Controller
                 'country_code' => 'required|string|max:3',
                 'latitude' => 'nullable|numeric|between:-90,90',
                 'longitude' => 'nullable|numeric|between:-180,180',
+                // 'radiuskm' => 'nullable|numeric|min:0',
             ]);
+            // $radiusKm = isset($validatedData['radius_km']) ? (float)$validatedData['radius_km'] : null;
+            // $radiusKm = ($radiusKm !== null && $radiusKm <= 0) ? null : $radiusKm;
+            // $isExist = DeliveryZoneService::existsAtPoint($validatedData['latitude'], $validatedData['longitude'], $radiusKm);
             $isExist = DeliveryZoneService::existsAtPoint($validatedData['latitude'], $validatedData['longitude']);
             if (!$isExist) {
                 return ApiResponseType::sendJsonResponse(

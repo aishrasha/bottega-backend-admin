@@ -105,9 +105,12 @@ class DeliveryZoneService
      * Note: This method now returns a single zone ID instead of an array of zone IDs
      * as there will be no overlapping zones.
      */
-    public static function getZonesAtPoint(float $latitude, float $longitude): array
+    public static function getZonesAtPoint(float $latitude, float $longitude, ?float $radiusKm = null): array
     {
         $zones = DeliveryZone::where('status', ActiveInactiveStatusEnum::ACTIVE())
+            ->when($radiusKm !== null && $radiusKm > 0, function ($q) use ($radiusKm) {
+                $q->where('radius_km', '<=', $radiusKm);
+            })
             ->get()
             ->filter(function ($zone) use ($latitude, $longitude) {
                 return self::containsPoint($zone, $latitude, $longitude);
@@ -137,9 +140,9 @@ class DeliveryZoneService
     /**
      * Check if delivery exists at coordinates (backward compatibility)
      */
-    public static function existsAtPoint(float $latitude, float $longitude): bool
+    public static function existsAtPoint(float $latitude, float $longitude, ?float $radiusKm = null): bool
     {
-        return self::getZonesAtPoint($latitude, $longitude)['exists'];
+        return self::getZonesAtPoint($latitude, $longitude, $radiusKm)['exists'];
     }
 
     /**

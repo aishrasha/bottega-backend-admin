@@ -49,6 +49,7 @@ class BrandApiController extends Controller
             'scope_category_slug' => 'sometimes|string|nullable',
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
+            'radiuskm' => 'nullable|numeric|min:0',
         ]);
 
         $perPage = $request->input('per_page', 15);
@@ -70,9 +71,11 @@ class BrandApiController extends Controller
         // Zone-aware product counting
         $latitude = $request->input('latitude');
         $longitude = $request->input('longitude');
+        $radiusKm = $request->input('radiuskm');
+        $radiusKm = ($radiusKm !== null && (float)$radiusKm <= 0) ? null : ($radiusKm !== null ? (float)$radiusKm : null);
         $useZoneFilter = !is_null($latitude) && !is_null($longitude);
         if ($useZoneFilter) {
-            $zoneInfo = DeliveryZoneService::getZonesAtPoint((float)$latitude, (float)$longitude);
+            $zoneInfo = DeliveryZoneService::getZonesAtPoint((float)$latitude, (float)$longitude, $radiusKm);
             $storeIds = Product::getStoreIdsInZone($zoneInfo);
             $query->withCount([
                 'products as products_count' => function ($q) use ($storeIds) {
@@ -142,6 +145,7 @@ class BrandApiController extends Controller
             'per_page' => 'sometimes|integer|min:1|max:100',
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
+            'radiuskm' => 'nullable|numeric|min:0',
         ]);
 
         $perPage = $request->input('per_page', 15);
@@ -156,9 +160,11 @@ class BrandApiController extends Controller
         // Zone-aware product counting
         $latitude = $request->input('latitude');
         $longitude = $request->input('longitude');
+        $radiusKm = $request->input('radiuskm');
+        $radiusKm = ($radiusKm !== null && (float)$radiusKm <= 0) ? null : ($radiusKm !== null ? (float)$radiusKm : null);
         $useZoneFilter = !is_null($latitude) && !is_null($longitude);
         if ($useZoneFilter) {
-            $zoneInfo = DeliveryZoneService::getZonesAtPoint((float)$latitude, (float)$longitude);
+            $zoneInfo = DeliveryZoneService::getZonesAtPoint((float)$latitude, (float)$longitude, $radiusKm);
             $storeIds = Product::getStoreIdsInZone($zoneInfo);
             $query->withCount([
                 'products as products_count' => function ($q) use ($storeIds) {

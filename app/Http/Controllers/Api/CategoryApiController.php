@@ -46,6 +46,7 @@ class CategoryApiController extends Controller
             'slug' => 'sometimes|string',
             'search' => 'sometimes|string',
             'home' => 'nullable',
+            'radiuskm' => 'nullable|numeric|min:0',
         ]);
 
         $perPage = (int)$request->input('per_page', 15);
@@ -77,7 +78,8 @@ class CategoryApiController extends Controller
         // Zone context and counts
         [$useZoneFilter, $storeIds] = $this->zoneContext(
             $request->input('latitude'),
-            $request->input('longitude')
+            $request->input('longitude'),
+            $request->input('radiuskm')
         );
         $this->applyProductsCount($query, $storeIds);
 
@@ -128,6 +130,7 @@ class CategoryApiController extends Controller
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
             'filter' => 'nullable|string',
+            'radiuskm' => 'nullable|numeric|min:0',
         ]);
 
         $perPage = (int)$request->input('per_page', 15);
@@ -153,7 +156,8 @@ class CategoryApiController extends Controller
         // Zone context and counts
         [$useZoneFilter, $storeIds] = $this->zoneContext(
             $request->input('latitude'),
-            $request->input('longitude')
+            $request->input('longitude'),
+            $request->input('radiuskm')
         );
         $this->applyProductsCount($query, $storeIds);
 
@@ -200,6 +204,7 @@ class CategoryApiController extends Controller
             'per_page' => 'sometimes|integer|min:1|max:100',
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
+            'radiuskm' => 'nullable|numeric|min:0',
         ]);
 
         // Prepare IDs (optional)
@@ -218,7 +223,8 @@ class CategoryApiController extends Controller
         // Zone context and counts
         [$useZoneFilter, $storeIds] = $this->zoneContext(
             $request->input('latitude'),
-            $request->input('longitude')
+            $request->input('longitude'),
+            $request->input('radiuskm')
         );
         $this->applyProductsCount($query, $storeIds);
 
@@ -268,13 +274,14 @@ class CategoryApiController extends Controller
      * Determine zone context and store ids.
      * @return array{0: bool, 1: array}
      */
-    private function zoneContext($latitude, $longitude): array
+    private function zoneContext($latitude, $longitude, $radiusKm = null): array
     {
         $useZoneFilter = !is_null($latitude) && !is_null($longitude);
         if (!$useZoneFilter) {
             return [false, []];
         }
-        $zoneInfo = DeliveryZoneService::getZonesAtPoint((float)$latitude, (float)$longitude);
+        $radiusKm = ($radiusKm !== null && (float)$radiusKm <= 0) ? null : ($radiusKm ? (float)$radiusKm : null);
+        $zoneInfo = DeliveryZoneService::getZonesAtPoint((float)$latitude, (float)$longitude, $radiusKm);
         $storeIds = Product::getStoreIdsInZone($zoneInfo);
         return [true, $storeIds ?? []];
     }

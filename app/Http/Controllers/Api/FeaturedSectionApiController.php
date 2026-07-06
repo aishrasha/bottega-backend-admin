@@ -45,12 +45,15 @@ class FeaturedSectionApiController extends Controller
                 'scope_category_slug' => 'sometimes|string',
                 'latitude' => 'sometimes|required_with:longitude|numeric|between:-90,90',
                 'longitude' => 'sometimes|required_with:latitude|numeric|between:-180,180',
+                'radiuskm' => 'nullable|numeric|min:0',
             ]);
 
             $perPage = $request->input('per_page', 15);
             $productsLimit = $request->input('products_limit', 10);
             $latitude = $request->input('latitude');
             $longitude = $request->input('longitude');
+            $radiusKm = $request->input('radiuskm');
+            $radiusKm = ($radiusKm !== null && (float)$radiusKm <= 0) ? null : ($radiusKm !== null ? (float)$radiusKm : null);
 
             // Validate and get category if scope_category_slug is provided
             $category = null;
@@ -98,7 +101,7 @@ class FeaturedSectionApiController extends Controller
             // Check if location is provided and get zone info
             $zoneInfo = null;
             if ($latitude && $longitude) {
-                $zoneInfo = DeliveryZoneService::getZonesAtPoint($latitude, $longitude);
+                $zoneInfo = DeliveryZoneService::getZonesAtPoint($latitude, $longitude, $radiusKm);
 
                 if (!$zoneInfo['exists']) {
                     return ApiResponseType::sendJsonResponse(
@@ -167,11 +170,14 @@ class FeaturedSectionApiController extends Controller
                 'products_limit' => 'sometimes|integer|min:1|max:50',
                 'latitude' => 'sometimes|required_with:longitude|numeric|between:-90,90',
                 'longitude' => 'sometimes|required_with:latitude|numeric|between:-180,180',
+                'radiuskm' => 'nullable|numeric|min:0',
             ]);
 
             $productsLimit = $request->input('products_limit', 10);
             $latitude = $request->input('latitude');
             $longitude = $request->input('longitude');
+            $radiusKm = $request->input('radiuskm');
+            $radiusKm = ($radiusKm !== null && (float)$radiusKm <= 0) ? null : ($radiusKm !== null ? (float)$radiusKm : null);
 
             $featuredSection = FeaturedSection::active()
                 ->with('categories')
@@ -193,7 +199,7 @@ class FeaturedSectionApiController extends Controller
 
             if ($latitude && $longitude) {
                 // Get zone info at the given coordinates
-                $zoneInfo = DeliveryZoneService::getZonesAtPoint($latitude, $longitude);
+                $zoneInfo = DeliveryZoneService::getZonesAtPoint($latitude, $longitude, $radiusKm);
 
                 if (!$zoneInfo['exists']) {
                     return ApiResponseType::sendJsonResponse(
@@ -257,12 +263,15 @@ class FeaturedSectionApiController extends Controller
                 'categories' => 'sometimes|string|nullable',
                 'brands' => 'sometimes|string|nullable',
                 'attribute_values' => 'sometimes|string|nullable',
+                'radiuskm' => 'nullable|numeric|min:0',
             ]);
 
             $perPage = $request->input('per_page', 15);
             $latitude = $request->input('latitude');
             $longitude = $request->input('longitude');
             $sort = $request->input('sort');
+            $radiusKm = $request->input('radiuskm');
+            $radiusKm = ($radiusKm !== null && (float)$radiusKm <= 0) ? null : ($radiusKm !== null ? (float)$radiusKm : null);
             $categories = (!empty($request->input('categories')) && is_string($request->input('categories'))) ? explode(',', $request->input('categories')) : null;
             $brands = (!empty($request->input('brands')) && is_string($request->input('brands'))) ? explode(',', $request->input('brands')) : null;
             // Parse attribute value IDs CSV into integer array
@@ -292,7 +301,7 @@ class FeaturedSectionApiController extends Controller
             // Get products based on location if coordinates are provided
             if ($latitude && $longitude) {
                 // Get zone info at the given coordinates
-                $zoneInfo = DeliveryZoneService::getZonesAtPoint($latitude, $longitude);
+                $zoneInfo = DeliveryZoneService::getZonesAtPoint($latitude, $longitude, $radiusKm);
 
                 if (!$zoneInfo['exists']) {
                     return ApiResponseType::sendJsonResponse(

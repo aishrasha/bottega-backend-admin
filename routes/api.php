@@ -206,10 +206,13 @@ Route::prefix('stores')->name('stores.')->group(function () {
 // delivery zone check
 Route::prefix('delivery-zone')->name('delivery_zone.')->group(function () {
     Route::get('/', [DeliveryZoneApiController::class, 'index']);
+    Route::post('/', [DeliveryZoneApiController::class, 'store']);
     Route::get('/check', [DeliveryZoneApiController::class, 'checkDelivery']);
     Route::get('/stores', [StoreApiController::class, 'getStoresByLocation']);
     Route::get('/products', [ProductApiController::class, 'index']);
     Route::get('/{id}', [DeliveryZoneApiController::class, 'show']);
+    Route::put('/{id}', [DeliveryZoneApiController::class, 'update']);
+    Route::delete('/{id}', [DeliveryZoneApiController::class, 'destroy']);
 });
 Route::post('stores/map', [DeliveryZoneApiController::class, 'storesByMap']);
 
