@@ -556,9 +556,35 @@ class Product extends Model implements HasMedia
             ->where('verification_status', StoreVerificationStatusEnum::APPROVED())
             ->where('visibility_status', StoreVisibilityStatusEnum::VISIBLE());
 
+        $hasRadiusKm = isset($zoneInfo['latitude'], $zoneInfo['longitude']) && isset($zoneInfo['radiuskm']) && (float)$zoneInfo['radiuskm'] > 0;
+
+        if ($hasRadiusKm) {
+            $latitude = (float)$zoneInfo['latitude'];
+            $longitude = (float)$zoneInfo['longitude'];
+            $radiusKm = (float)$zoneInfo['radiuskm'];
+
+            $storeQuery->select('stores.id')
+                ->selectRaw("
+                    (
+                        6371 * acos(
+                            cos(radians(?))
+                            * cos(radians(latitude))
+                            * cos(radians(longitude) - radians(?))
+                            + sin(radians(?))
+                            * sin(radians(latitude))
+                        )
+                    ) AS distance
+                ", [$latitude, $longitude, $latitude])
+                ->having('distance', '<=', $radiusKm);
+        }
+
         if ($storeSlug) {
             $store = (clone $storeQuery)->where('slug', $storeSlug)->first();
             return $store ? [$store->id] : [];
+        }
+
+        if ($hasRadiusKm) {
+            return $storeQuery->get()->pluck('id')->toArray();
         }
 
         return $storeQuery->pluck('id')->toArray();
@@ -702,10 +728,10 @@ class Product extends Model implements HasMedia
      * When you call self::byLocation(), Laravel automatically routes to the scopeByLocation() method.
      */
     public
-    static function getProductsByLocation(float $latitude, float $longitude, int $perPage = 15, array $filter = []): LengthAwarePaginator
+    static function getProductsByLocation(float $latitude, float $longitude, int $perPage = 15, array $filter = [], ?float $radiusKm = null): LengthAwarePaginator
     {
         // Get zones at the given coordinates
-        $zoneInfo = DeliveryZoneService::getZonesAtPoint($latitude, $longitude);
+        $zoneInfo = DeliveryZoneService::getZonesAtPoint($latitude, $longitude, $radiusKm);
 
         // Build a base query that excludes category/brand slug filters
         // so we can compute unique IDs from the unfiltered result set.

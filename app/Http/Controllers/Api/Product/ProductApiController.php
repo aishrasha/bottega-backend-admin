@@ -42,11 +42,15 @@ class ProductApiController extends Controller
 
             $filter = $this->buildFilters($validated);
 
+            $radiusKm = isset($validated['radiuskm']) ? (float)$validated['radiuskm'] : null;
+            $radiusKm = ($radiusKm !== null && $radiusKm <= 0) ? null : $radiusKm;
+
             $products = Product::getProductsByLocation(
                 latitude: $validated['latitude'],
                 longitude: $validated['longitude'],
                 perPage: $validated['per_page'] ?? 15,
-                filter: $filter
+                filter: $filter,
+                radiusKm: $radiusKm
             );
 
             if ($products->isEmpty()) {
