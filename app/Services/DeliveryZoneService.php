@@ -108,9 +108,6 @@ class DeliveryZoneService
     public static function getZonesAtPoint(float $latitude, float $longitude, ?float $radiusKm = null): array
     {
         $zones = DeliveryZone::where('status', ActiveInactiveStatusEnum::ACTIVE())
-            ->when($radiusKm !== null && $radiusKm > 0, function ($q) use ($radiusKm) {
-                $q->where('radius_km', '<=', $radiusKm);
-            })
             ->get()
             ->filter(function ($zone) use ($latitude, $longitude) {
                 return self::containsPoint($zone, $latitude, $longitude);

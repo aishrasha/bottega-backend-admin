@@ -70,113 +70,223 @@ class OtpApiController extends Controller
     /**
      * Verify OTP and authenticate user
      */
+    // public function verifyOtp(Request $request): JsonResponse
+    // {
+    //     $validator = Validator::make($request->all(), [
+    //         'email' => 'required_without:mobile|nullable|email',
+    //         'mobile' => 'required_without:email|nullable|string',
+    //         'otp' => 'required|string|size:6',
+    //         'name' => 'nullable|string|max:255',
+    //         'password' => 'nullable|string|min:6|confirmed',
+    //         'country' => 'nullable|string|max:255',
+    //         'iso_2' => 'nullable|string|max:2',
+    //     ]);
+
+    //     if ($validator->fails()) {
+    //         return ApiResponseType::sendJsonResponse(false, 'Validation failed', ['errors' => $validator->errors()]);
+    //     }
+
+    //     $otp = $request->input('otp');
+    //     // $useEmail = $request->filled('email');
+    //      $useEmail = $request->filled('mobile');
+
+    //       $email = $request->input('mobile');
+    //      $verificationResult = $this->otpService->verifyOtpByEmail($email, $otp);
+
+    //     // if ($useEmail) {
+    //     //     $email = $request->input('email');
+    //     //     $verificationResult = $this->otpService->verifyOtpByEmail($email, $otp);
+    //     // } else {
+    //     //     $mobile = $request->input('mobile');
+    //     //     $sanitizedMobile = $this->otpService->sanitizeMobile($mobile);
+    //     //     $verificationResult = $this->otpService->verifyOtp($sanitizedMobile, $otp);
+    //     // }
+
+    //     if (!$verificationResult['success']) {
+    //         return ApiResponseType::sendJsonResponse(false, $verificationResult['message'], $verificationResult);
+    //     }
+
+    //     try {
+    //         if ($useEmail) {
+    //             $user = User::withTrashed()->where('email', $email)->first();
+    //         } else {
+    //             $user = User::withTrashed()->where('mobile', $sanitizedMobile)->first();
+    //         }
+
+    //         if ($user) {
+    //             if ($user->trashed()) $user->restore();
+    //             $token = $user->createToken($useEmail ? $email : $sanitizedMobile)->plainTextToken;
+    //             event(new UserLoggedIn($user));
+    //             return response()->json([
+    //                 'success' => true,
+    //                 'message' => __('labels.verified_successfully'),
+    //                 'access_token' => $token,
+    //                 'token_type' => 'Bearer',
+    //                 'data' => new UserResource($user)
+    //             ]);
+    //         }
+
+    //         if (!$request->has('name') || !$request->has('password')) {
+    //             return ApiResponseType::sendJsonResponse(true, __('labels.verified_successfully'), [
+    //                 'new_user' => true,
+    //                 'identifier' => $useEmail ? $email : $request->input('mobile'),
+    //                 'otp_verified' => true
+    //             ]);
+    //         }
+
+    //         $user = User::create([
+    //             'name' => $request->input('name'),
+    //             'email' => $useEmail ? $email : ($request->input('email') ?? $sanitizedMobile . '@zunof.app'),
+    //             'mobile' => $useEmail ? null : $sanitizedMobile,
+    //             'iso_2' => $request->input('iso_2'),
+    //             'password' => Hash::make($request->input('password')),
+    //             'country' => $request->input('country'),
+    //             'mobile_verified_at' => $useEmail ? null : now(),
+    //             'email_verified_at' => $useEmail ? now() : null,
+    //         ]);
+
+    //         try {
+    //             $systemSettingsResource = $this->settingService->getSettingByVariable(SettingTypeEnum::SYSTEM());
+    //             $systemSettings = $systemSettingsResource?->toArray($request)['value'] ?? [];
+    //             $welcomeAmount = (float)($systemSettings['welcomeWalletBalanceAmount'] ?? 0);
+    //             if ($welcomeAmount > 0) {
+    //                 $walletService = app(WalletService::class);
+    //                 $walletService->addBalance($user->id, [
+    //                     'amount' => $welcomeAmount,
+    //                     'payment_method' => 'system',
+    //                     'description' => __('labels.welcome_wallet_bonus') ?? 'Welcome bonus added to wallet',
+    //                 ]);
+    //             }
+    //         } catch (\Throwable $th) {
+    //             Log::error('Welcome wallet credit failed for user ' . $user->id . ': ' . $th->getMessage());
+    //         }
+
+    //         event(new UserRegistered($user));
+    //         $token = $user->createToken($useEmail ? $email : $request->input('mobile'))->plainTextToken;
+
+    //         return response()->json([
+    //             'success' => true,
+    //             'message' => __('labels.registration_successful'),
+    //             'access_token' => $token,
+    //             'token_type' => 'Bearer',
+    //             'data' => new UserResource($user)
+    //         ]);
+
+    //     } catch (\Exception $e) {
+    //         Log::error('OTP authentication failed', ['error' => $e->getMessage()]);
+    //         return ApiResponseType::sendJsonResponse(false, 'Authentication failed: ' . $e->getMessage(), []);
+    //     }
+    // }
+
     public function verifyOtp(Request $request): JsonResponse
-    {
-        $validator = Validator::make($request->all(), [
-            'email' => 'required_without:mobile|nullable|email',
-            'mobile' => 'required_without:email|nullable|string',
-            'otp' => 'required|string|size:6',
-            'name' => 'nullable|string|max:255',
-            'password' => 'nullable|string|min:6|confirmed',
-            'country' => 'nullable|string|max:255',
-            'iso_2' => 'nullable|string|max:2',
-        ]);
+{
+    $validator = Validator::make($request->all(), [
+        'email' => 'required_without:mobile|nullable|email',
+        'mobile' => 'required_without:email|nullable|string',
+        'otp' => 'required|string|size:6',
+        'name' => 'nullable|string|max:255',
+        'password' => 'nullable|string|min:6|confirmed',
+        'country' => 'nullable|string|max:255',
+        'iso_2' => 'nullable|string|max:2',
+    ]);
 
-        if ($validator->fails()) {
-            return ApiResponseType::sendJsonResponse(false, 'Validation failed', ['errors' => $validator->errors()]);
+    if ($validator->fails()) {
+        return ApiResponseType::sendJsonResponse(false, 'Validation failed', ['errors' => $validator->errors()]);
+    }
+
+    $otp = $request->input('otp');
+    
+    // 1. Sahi tareeke se check karein ki request email ki hai ya mobile ki
+    $useEmail = $request->filled('email'); 
+    $sanitizedMobile = null;
+    $email = null;
+
+    // 2. Dynamic OTP Verification Logic ko wapas active karein
+    if ($useEmail) {
+        $email = $request->input('email');
+        $verificationResult = $this->otpService->verifyOtpByEmail($email, $otp);
+    } else {
+        $mobile = $request->input('mobile');
+        $sanitizedMobile = $this->otpService->sanitizeMobile($mobile);
+        $verificationResult = $this->otpService->verifyOtp($sanitizedMobile, $otp);
+    }
+
+    if (!$verificationResult['success']) {
+        return ApiResponseType::sendJsonResponse(false, $verificationResult['message'], $verificationResult);
+    }
+
+    try {
+        if ($useEmail) {
+            $user = User::withTrashed()->where('email', $email)->first();
+        } else {
+            $user = User::withTrashed()->where('mobile', $sanitizedMobile)->first();
         }
 
-        $otp = $request->input('otp');
-        // $useEmail = $request->filled('email');
-         $useEmail = $request->filled('mobile');
-
-          $email = $request->input('mobile');
-         $verificationResult = $this->otpService->verifyOtpByEmail($email, $otp);
-
-        // if ($useEmail) {
-        //     $email = $request->input('email');
-        //     $verificationResult = $this->otpService->verifyOtpByEmail($email, $otp);
-        // } else {
-        //     $mobile = $request->input('mobile');
-        //     $sanitizedMobile = $this->otpService->sanitizeMobile($mobile);
-        //     $verificationResult = $this->otpService->verifyOtp($sanitizedMobile, $otp);
-        // }
-
-        if (!$verificationResult['success']) {
-            return ApiResponseType::sendJsonResponse(false, $verificationResult['message'], $verificationResult);
-        }
-
-        try {
-            if ($useEmail) {
-                $user = User::withTrashed()->where('email', $email)->first();
-            } else {
-                $user = User::withTrashed()->where('mobile', $sanitizedMobile)->first();
-            }
-
-            if ($user) {
-                if ($user->trashed()) $user->restore();
-                $token = $user->createToken($useEmail ? $email : $sanitizedMobile)->plainTextToken;
-                event(new UserLoggedIn($user));
-                return response()->json([
-                    'success' => true,
-                    'message' => __('labels.verified_successfully'),
-                    'access_token' => $token,
-                    'token_type' => 'Bearer',
-                    'data' => new UserResource($user)
-                ]);
-            }
-
-            if (!$request->has('name') || !$request->has('password')) {
-                return ApiResponseType::sendJsonResponse(true, __('labels.verified_successfully'), [
-                    'new_user' => true,
-                    'identifier' => $useEmail ? $email : $request->input('mobile'),
-                    'otp_verified' => true
-                ]);
-            }
-
-            $user = User::create([
-                'name' => $request->input('name'),
-                'email' => $useEmail ? $email : ($request->input('email') ?? $sanitizedMobile . '@zunof.app'),
-                'mobile' => $useEmail ? null : $sanitizedMobile,
-                'iso_2' => $request->input('iso_2'),
-                'password' => Hash::make($request->input('password')),
-                'country' => $request->input('country'),
-                'mobile_verified_at' => $useEmail ? null : now(),
-                'email_verified_at' => $useEmail ? now() : null,
-            ]);
-
-            try {
-                $systemSettingsResource = $this->settingService->getSettingByVariable(SettingTypeEnum::SYSTEM());
-                $systemSettings = $systemSettingsResource?->toArray($request)['value'] ?? [];
-                $welcomeAmount = (float)($systemSettings['welcomeWalletBalanceAmount'] ?? 0);
-                if ($welcomeAmount > 0) {
-                    $walletService = app(WalletService::class);
-                    $walletService->addBalance($user->id, [
-                        'amount' => $welcomeAmount,
-                        'payment_method' => 'system',
-                        'description' => __('labels.welcome_wallet_bonus') ?? 'Welcome bonus added to wallet',
-                    ]);
-                }
-            } catch (\Throwable $th) {
-                Log::error('Welcome wallet credit failed for user ' . $user->id . ': ' . $th->getMessage());
-            }
-
-            event(new UserRegistered($user));
-            $token = $user->createToken($useEmail ? $email : $request->input('mobile'))->plainTextToken;
-
+        if ($user) {
+            if ($user->trashed()) $user->restore();
+            $token = $user->createToken($useEmail ? $email : $sanitizedMobile)->plainTextToken;
+            event(new UserLoggedIn($user));
             return response()->json([
                 'success' => true,
-                'message' => __('labels.registration_successful'),
+                'message' => __('labels.verified_successfully'),
                 'access_token' => $token,
                 'token_type' => 'Bearer',
                 'data' => new UserResource($user)
             ]);
-
-        } catch (\Exception $e) {
-            Log::error('OTP authentication failed', ['error' => $e->getMessage()]);
-            return ApiResponseType::sendJsonResponse(false, 'Authentication failed: ' . $e->getMessage(), []);
         }
+
+        if (!$request->has('name') || !$request->has('password')) {
+            return ApiResponseType::sendJsonResponse(true, __('labels.verified_successfully'), [
+                'new_user' => true,
+                'identifier' => $useEmail ? $email : $request->input('mobile'),
+                'otp_verified' => true
+            ]);
+        }
+
+        // 3. User Creation mein mobile fallback update karein agar column nullable nahi hai toh
+        $user = User::create([
+            'name' => $request->input('name'),
+            'email' => $useEmail ? $email : ($request->input('email') ?? $sanitizedMobile . '@zunof.app'),
+            'mobile' => $useEmail ? ($request->input('mobile') ?? '') : $sanitizedMobile, // Null integrity error se bachne ke liye fallback diya hai
+            'iso_2' => $request->input('iso_2'),
+            'password' => Hash::make($request->input('password')),
+            'country' => $request->input('country'),
+            'mobile_verified_at' => $useEmail ? null : now(),
+            'email_verified_at' => $useEmail ? now() : null,
+        ]);
+
+        try {
+            $systemSettingsResource = $this->settingService->getSettingByVariable(SettingTypeEnum::SYSTEM());
+            $systemSettings = $systemSettingsResource?->toArray($request)['value'] ?? [];
+            $welcomeAmount = (float)($systemSettings['welcomeWalletBalanceAmount'] ?? 0);
+            if ($welcomeAmount > 0) {
+                $walletService = app(WalletService::class);
+                $walletService->addBalance($user->id, [
+                    'amount' => $welcomeAmount,
+                    'payment_method' => 'system',
+                    'description' => __('labels.welcome_wallet_bonus') ?? 'Welcome bonus added to wallet',
+                ]);
+            }
+        } catch (\Throwable $th) {
+            Log::error('Welcome wallet credit failed for user ' . $user->id . ': ' . $th->getMessage());
+        }
+
+        event(new UserRegistered($user));
+        $token = $user->createToken($useEmail ? $email : $request->input('mobile'))->plainTextToken;
+
+        return response()->json([
+            'success' => true,
+            'message' => __('labels.registration_successful'),
+            'access_token' => $token,
+            'token_type' => 'Bearer',
+            'data' => new UserResource($user)
+        ]);
+
+    } catch (\Exception $e) {
+        Log::error('OTP authentication failed', ['error' => $e->getMessage()]);
+        return ApiResponseType::sendJsonResponse(false, 'Authentication failed: ' . $e->getMessage(), []);
     }
+}
     /**
      * Web Registration: Capture details first, then send OTP
      */
