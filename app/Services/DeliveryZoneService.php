@@ -130,6 +130,9 @@ class DeliveryZoneService
             'distance_based_delivery_charges' => $zone ? $zone->distance_based_delivery_charges : 0,
             'per_store_drop_off_fee' => $zone ? $zone->per_store_drop_off_fee : 0,
             'buffer_time' => $zone ? $zone->buffer_time : 0,
+            'latitude' => $latitude,
+            'longitude' => $longitude,
+            'radiuskm' => $radiusKm,
         ];
     }
 

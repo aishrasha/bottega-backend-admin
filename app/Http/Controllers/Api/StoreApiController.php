@@ -64,26 +64,51 @@ class StoreApiController extends Controller
         //     ->where('visibility_status', StoreVisibilityStatusEnum::VISIBLE())
         //     ->orderBy('name');
 
-                $query = Store::select('*')
-                    ->selectRaw("
-                        (
-                            6371 * acos(
-                                cos(radians(?))
-                                * cos(radians(latitude))
-                                * cos(radians(longitude) - radians(?))
-                                + sin(radians(?))
-                                * sin(radians(latitude))
-                            )
-                        ) AS distance
-                    ", [$latitude, $longitude, $latitude])
-                    ->where('verification_status', StoreVerificationStatusEnum::APPROVED())
-                    ->where('visibility_status', StoreVisibilityStatusEnum::VISIBLE());
 
-                if ($radiusKm) {
-                    $query->having('distance', '<=', $radiusKm);
-                }
+        $query = Store::whereHas('zones', function ($q) use ($zoneInfo) {
+                $q->where('delivery_zones.id', $zoneInfo['zone_id']);
+            })
+            ->select('*')
+            ->selectRaw("
+                (
+                    6371 * acos(
+                        cos(radians(?))
+                        * cos(radians(latitude))
+                        * cos(radians(longitude) - radians(?))
+                        + sin(radians(?))
+                        * sin(radians(latitude))
+                    )
+                ) AS distance
+            ", [$latitude, $longitude, $latitude])
+            ->where('verification_status', StoreVerificationStatusEnum::APPROVED())
+            ->where('visibility_status', StoreVisibilityStatusEnum::VISIBLE());
 
-                $query->orderBy('name');
+        if ($radiusKm) {
+            $query->having('distance', '<=', $radiusKm);
+        }
+
+        $query->orderBy('name');
+
+                // $query = Store::select('*')
+                //     ->selectRaw("
+                //         (
+                //             6371 * acos(
+                //                 cos(radians(?))
+                //                 * cos(radians(latitude))
+                //                 * cos(radians(longitude) - radians(?))
+                //                 + sin(radians(?))
+                //                 * sin(radians(latitude))
+                //             )
+                //         ) AS distance
+                //     ", [$latitude, $longitude, $latitude])
+                //     ->where('verification_status', StoreVerificationStatusEnum::APPROVED())
+                //     ->where('visibility_status', StoreVisibilityStatusEnum::VISIBLE());
+
+                // if ($radiusKm) {
+                //     $query->having('distance', '<=', $radiusKm);
+                // }
+
+                // $query->orderBy('name');
 
         if ($search) {
             $query->where(function ($q) use ($search) {

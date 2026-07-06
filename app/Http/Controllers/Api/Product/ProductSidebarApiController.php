@@ -65,7 +65,10 @@ class ProductSidebarApiController extends Controller
             'attribute_values' => $request->input('attribute_values'),
         ];
 
-        $zoneInfo = DeliveryZoneService::getZonesAtPoint($latitude, $longitude);
+        $radiusKm = $request->input('radiuskm');
+        $radiusKm = ($radiusKm !== null && (float)$radiusKm <= 0) ? null : ($radiusKm ? (float)$radiusKm : null);
+
+        $zoneInfo = DeliveryZoneService::getZonesAtPoint($latitude, $longitude, $radiusKm);
         $baseProductsQuery = Product::scopeByLocation(zoneInfo: $zoneInfo, query: Product::query(), filter: $baseFilter);
         $productsQuery = Product::scopeByLocation(zoneInfo: $zoneInfo, query: Product::query(), filter: $activeFilter);
 
@@ -121,6 +124,7 @@ class ProductSidebarApiController extends Controller
             'attribute_values.*' => 'integer',
             'type' => 'nullable|string|in:' . implode(',', SidebarFilterContextTypeEnum::values()),
             'value' => 'nullable|string',
+            'radiuskm' => 'nullable|numeric|min:0',
         ]);
     }
 

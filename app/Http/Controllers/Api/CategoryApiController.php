@@ -81,7 +81,7 @@ class CategoryApiController extends Controller
             $request->input('longitude'),
             $request->input('radiuskm')
         );
-        $this->applyProductsCount($query, $storeIds);
+        $this->applyProductsCount($query, $useZoneFilter, $storeIds);
 
         // Fetch and post-process
         if ($homeOnly) {
@@ -159,7 +159,7 @@ class CategoryApiController extends Controller
             $request->input('longitude'),
             $request->input('radiuskm')
         );
-        $this->applyProductsCount($query, $storeIds);
+        $this->applyProductsCount($query, $useZoneFilter, $storeIds);
 
         // Ordering
         $filter === CategorySubCategoryFilterEnum::RANDOM()
@@ -226,7 +226,7 @@ class CategoryApiController extends Controller
             $request->input('longitude'),
             $request->input('radiuskm')
         );
-        $this->applyProductsCount($query, $storeIds);
+        $this->applyProductsCount($query, $useZoneFilter, $storeIds);
 
         // Fetch all. If IDs provided, keep their order; otherwise order by title
         if (!empty($ids)) {
@@ -289,9 +289,9 @@ class CategoryApiController extends Controller
     /**
      * Apply children and products_count withCount to a query.
      */
-    private function applyProductsCount(Builder $query, array $storeIds): void
+    private function applyProductsCount(Builder $query, bool $useZoneFilter, array $storeIds): void
     {
-        if (!empty($storeIds)) {
+        if ($useZoneFilter) {
             $query->withCount([
                 'children',
                 'products as products_count' => function ($q) use ($storeIds) {
