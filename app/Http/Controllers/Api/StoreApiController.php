@@ -28,6 +28,7 @@ class StoreApiController extends Controller
     #[QueryParameter('search', description: 'Search term to filter store by name, description, address, or seller name', type: 'string', example: 'Beauty Essentials')]
     public function getStoresByLocation(GetStoreByLocation $request): JsonResponse
     {
+    // echo "hello";die;
         // Validate coordinates
         $validated = $request->validated();
 
@@ -37,7 +38,6 @@ class StoreApiController extends Controller
         $perPage = $validated['per_page'] ?? 15;
         $radiusKm = isset($validated['radiuskm']) ? (float)$validated['radiuskm'] : null;
         $radiusKm = ($radiusKm !== null && $radiusKm <= 0) ? null : $radiusKm;
-
         // Validate coordinates
         if (!DeliveryZoneService::validateCoordinates($latitude, $longitude)) {
             return ApiResponseType::sendJsonResponse(
@@ -49,7 +49,6 @@ class StoreApiController extends Controller
 
         // Get zones at the given coordinates
         $zoneInfo = DeliveryZoneService::getZonesAtPoint($latitude, $longitude, $radiusKm);
-
         if (!$zoneInfo['exists']) {
             return ApiResponseType::sendJsonResponse(
                 success: true,
