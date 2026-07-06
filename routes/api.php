@@ -170,7 +170,7 @@ Route::prefix('seller-feedback')->group(function () {
     Route::get('/{id}', [SellerFeedbackApiController::class, 'show']);
     Route::post('/{id}', [SellerFeedbackApiController::class, 'update'])->middleware('auth:sanctum');
     Route::delete('/{id}', [SellerFeedbackApiController::class, 'destroy'])->middleware('auth:sanctum');
-});
+}); 
 
 // get banners
 Route::get('banners', [BannerApiController::class, 'index']);
