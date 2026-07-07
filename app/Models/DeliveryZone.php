@@ -33,6 +33,7 @@ class DeliveryZone extends Model
         'delivery_boy_per_store_pickup_fee',
         'delivery_boy_distance_based_fee',
         'delivery_boy_per_order_incentive',
+        'created_by',
     ];
 
     protected function casts(): array
@@ -68,5 +69,10 @@ class DeliveryZone extends Model
     public function deliveryBoys(): HasMany
     {
         return $this->hasMany(DeliveryBoy::class);
+    }
+
+    public function creator(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 }

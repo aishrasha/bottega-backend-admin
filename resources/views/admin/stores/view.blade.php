@@ -242,28 +242,60 @@
                             </div>
                         </div>
                     </div>
-{{--                    <div class="card mb-4">--}}
-{{--                        <div class="card-header">--}}
-{{--                            <h4 class="card-title">{{ __('labels.shipping_delivery') }}</h4>--}}
-{{--                        </div>--}}
-{{--                        <div class="card-body">--}}
-{{--                            <div class="table-responsive">--}}
-{{--                                <table class="table mb-0" style="border: none;">--}}
-{{--                                    <tbody>--}}
-{{--                                    <tr>--}}
-{{--                                        <td class="fw-bold border-0"--}}
-{{--                                            style="width: 180px;">{{ __('labels.domestic_shipping_charges') }}</td>--}}
-{{--                                        <td class="border-0">{{ $store->domestic_shipping_charges }}</td>--}}
-{{--                                    </tr>--}}
-{{--                                    <tr>--}}
-{{--                                        <td class="fw-bold border-0">{{ __('labels.international_shipping_charges') }}</td>--}}
-{{--                                        <td class="border-0">{{ $store->international_shipping_charges }}</td>--}}
-{{--                                    </tr>--}}
-{{--                                    </tbody>--}}
-{{--                                </table>--}}
-{{--                            </div>--}}
-{{--                        </div>--}}
-{{--                    </div>--}}
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h4 class="card-title">{{ __('labels.shipping_delivery') }}</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table mb-0" style="border: none;">
+                                    <tbody>
+                                    <tr>
+                                        <td class="fw-bold border-0"
+                                            style="width: 180px;">{{ __('labels.shipping_method') }}</td>
+                                        <td class="border-0 text-capitalize">{{ $store->shipping_method ?? 'delivery' }}</td>
+                                    </tr>
+                                    @if(($store->shipping_method ?? 'delivery') === 'delivery')
+                                    <tr>
+                                        <td class="fw-bold border-0">{{ __('labels.delivery_radius_km') }}</td>
+                                        <td class="border-0">{{ $store->delivery_radius }} KM</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="fw-bold border-0">{{ __('labels.shipping_cost_type') }}</td>
+                                        <td class="border-0 text-capitalize">
+                                            @if($store->shipping_cost_type === 'fixed')
+                                                {{ __('labels.fixed_cost') }}
+                                            @elseif($store->shipping_cost_type === 'radius_based')
+                                                {{ __('labels.radius_based_cost') }}
+                                            @elseif($store->shipping_cost_type === 'free_over_amount')
+                                                {{ __('labels.free_over_amount_cost') }}
+                                            @else
+                                                {{ $store->shipping_cost_type }}
+                                            @endif
+                                        </td>
+                                    </tr>
+                                    @if($store->shipping_cost_type === 'fixed')
+                                    <tr>
+                                        <td class="fw-bold border-0">{{ __('labels.fixed_delivery_charge') }}</td>
+                                        <td class="border-0">{{ $store->fixed_delivery_charge }}</td>
+                                    </tr>
+                                    @elseif($store->shipping_cost_type === 'radius_based')
+                                    <tr>
+                                        <td class="fw-bold border-0">{{ __('labels.per_km_charge') }}</td>
+                                        <td class="border-0">{{ $store->per_km_charge }}</td>
+                                    </tr>
+                                    @elseif($store->shipping_cost_type === 'free_over_amount')
+                                    <tr>
+                                        <td class="fw-bold border-0">{{ __('labels.minimum_order_amount') }}</td>
+                                        <td class="border-0">{{ $store->minimum_order_amount }}</td>
+                                    </tr>
+                                    @endif
+                                    @endif
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="col-md-8">
                     <div class="row">

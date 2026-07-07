@@ -65,7 +65,13 @@ class Store extends Model implements HasMedia
         'metadata',
         'verification_status',
         'visibility_status',
-        'fulfillment_type'
+        'fulfillment_type',
+        'shipping_method',
+        'delivery_radius',
+        'shipping_cost_type',
+        'fixed_delivery_charge',
+        'per_km_charge',
+        'minimum_order_amount',
     ];
 
     protected $casts = [
@@ -77,6 +83,10 @@ class Store extends Model implements HasMedia
 //        'status' => StoreStatusEnum::class,
         'verification_status' => StoreVerificationStatusEnum::class,
         'visibility_status' => StoreVisibilityStatusEnum::class,
+        'delivery_radius' => 'double',
+        'fixed_delivery_charge' => 'decimal:2',
+        'per_km_charge' => 'decimal:2',
+        'minimum_order_amount' => 'decimal:2',
     ];
 
     public function setNameAttribute($value): void

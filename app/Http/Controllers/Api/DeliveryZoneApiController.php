@@ -38,7 +38,7 @@ class DeliveryZoneApiController extends Controller
 
         $query = DeliveryZone::query();
         $query->where('status', ActiveInactiveStatusEnum::ACTIVE());
-
+        $query->where('created_by', auth()->id());
         // Add search functionality
         if ($searchTerm) {
             $query->where(function ($q) use ($searchTerm) {
@@ -158,7 +158,6 @@ class DeliveryZoneApiController extends Controller
     {
         try {
             $validatedData = $request->validated();
-
             $tempZone = new DeliveryZone($validatedData);
             $overlapCheck = DeliveryZoneService::checkZoneOverlap($tempZone);
             if ($overlapCheck['has_overlap']) {
@@ -173,6 +172,8 @@ class DeliveryZoneApiController extends Controller
             if (!empty($validatedData['boundary_json'])) {
                 $boundaryJson = json_decode($validatedData['boundary_json'], true);
             }
+
+            // echo auth()->id(); die;
 
             DB::beginTransaction();
             $deliveryZone = DeliveryZone::create([
@@ -196,6 +197,7 @@ class DeliveryZoneApiController extends Controller
                 'delivery_boy_per_store_pickup_fee' => $validatedData['delivery_boy_per_store_pickup_fee'] ?? null,
                 'delivery_boy_distance_based_fee' => $validatedData['delivery_boy_distance_based_fee'] ?? null,
                 'delivery_boy_per_order_incentive' => $validatedData['delivery_boy_per_order_incentive'] ?? null,
+                'created_by' => auth()->id(),
             ]);
             DB::commit();
 

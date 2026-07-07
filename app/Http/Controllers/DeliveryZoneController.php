@@ -198,6 +198,7 @@ class DeliveryZoneController extends Controller
                 'delivery_boy_per_store_pickup_fee' => $validatedData['delivery_boy_per_store_pickup_fee'] ?? null,
                 'delivery_boy_distance_based_fee' => $validatedData['delivery_boy_distance_based_fee'] ?? null,
                 'delivery_boy_per_order_incentive' => $validatedData['delivery_boy_per_order_incentive'] ?? null,
+                'created_by' => auth()->id(),
             ]);
 
             DB::commit();

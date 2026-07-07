@@ -36,6 +36,7 @@
                                 <a class="nav-link" href="#pills-logos">{{ __('labels.logo_and_banner') }}</a>
                                 <a class="nav-link" href="#pills-documents">{{ __('labels.business_documents') }}</a>
                                 <a class="nav-link" href="#pills-bank">{{ __('labels.bank_details') }}</a>
+                                <a class="nav-link" href="#pills-shipping">{{ __('labels.shipping_details') }}</a>
                             </nav>
                         </div>
                     </div>
@@ -269,6 +270,88 @@
                                         </div>
                                     </div>
 
+                                    <!-- Shipping Details -->
+                                    <div class="card mb-4" id="pills-shipping">
+                                        <div class="card-header">
+                                            <h4 class="card-title">{{ __('labels.shipping_details') }}</h4>
+                                        </div>
+                                        <div class="card-body">
+                                            <!-- Shipping Method (radio) -->
+                                            <div class="mb-3">
+                                                <label class="form-label required">{{ __('labels.shipping_method') }}</label>
+                                                <div>
+                                                    <label class="form-check form-check-inline">
+                                                        <input class="form-check-input" type="radio" name="shipping_method" value="delivery" {{ old('shipping_method', $store->shipping_method ?? 'delivery') === 'delivery' ? 'checked' : '' }}>
+                                                        <span class="form-check-label">{{ __('labels.delivery') }}</span>
+                                                    </label>
+                                                    <label class="form-check form-check-inline">
+                                                        <input class="form-check-input" type="radio" name="shipping_method" value="pickup" {{ old('shipping_method', $store->shipping_method ?? 'delivery') === 'pickup' ? 'checked' : '' }}>
+                                                        <span class="form-check-label">{{ __('labels.pickup') }}</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+
+                                            <div id="delivery-fields-container" style="display: {{ old('shipping_method', $store->shipping_method ?? 'delivery') === 'delivery' ? 'block' : 'none' }};">
+                                                <!-- Delivery Radius -->
+                                                <div class="mb-3">
+                                                    <label class="form-label required">{{ __('labels.delivery_radius_km') }}</label>
+                                                    <input type="number" step="any" min="0" class="form-control" name="delivery_radius"
+                                                           placeholder="{{ __('labels.enter_delivery_radius') }}"
+                                                           value="{{ old('delivery_radius', $store->delivery_radius ?? '') }}"/>
+                                                    @error('delivery_radius')
+                                                    <div class="text-danger mt-2">{{ $message }}</div>
+                                                    @enderror
+                                                </div>
+
+                                                <!-- Shipping Cost Type (dropdown) -->
+                                                <div class="mb-3">
+                                                    <label class="form-label required">{{ __('labels.shipping_cost_type') }}</label>
+                                                    <select class="form-select" name="shipping_cost_type" id="shipping_cost_type">
+                                                        <option value="fixed" {{ old('shipping_cost_type', $store->shipping_cost_type ?? 'fixed') === 'fixed' ? 'selected' : '' }}>{{ __('labels.fixed_cost') }}</option>
+                                                        <option value="radius_based" {{ old('shipping_cost_type', $store->shipping_cost_type ?? '') === 'radius_based' ? 'selected' : '' }}>{{ __('labels.radius_based_cost') }}</option>
+                                                        <option value="free_over_amount" {{ old('shipping_cost_type', $store->shipping_cost_type ?? '') === 'free_over_amount' ? 'selected' : '' }}>{{ __('labels.free_over_amount_cost') }}</option>
+                                                    </select>
+                                                    @error('shipping_cost_type')
+                                                    <div class="text-danger mt-2">{{ $message }}</div>
+                                                    @enderror
+                                                </div>
+
+                                                <!-- fixed_delivery_charge -->
+                                                <div class="mb-3 shipping-cost-input-group" id="fixed-delivery-charge-group" style="display: {{ old('shipping_cost_type', $store->shipping_cost_type ?? 'fixed') === 'fixed' ? 'block' : 'none' }};">
+                                                    <label class="form-label required">{{ __('labels.fixed_delivery_charge') }}</label>
+                                                    <input type="number" step="any" min="0" class="form-control" name="fixed_delivery_charge"
+                                                           placeholder="{{ __('labels.enter_charge') }}"
+                                                           value="{{ old('fixed_delivery_charge', $store->fixed_delivery_charge ?? '') }}"/>
+                                                    @error('fixed_delivery_charge')
+                                                    <div class="text-danger mt-2">{{ $message }}</div>
+                                                    @enderror
+                                                </div>
+
+                                                <!-- per_km_charge -->
+                                                <div class="mb-3 shipping-cost-input-group" id="per-km-charge-group" style="display: {{ old('shipping_cost_type', $store->shipping_cost_type ?? '') === 'radius_based' ? 'block' : 'none' }};">
+                                                    <label class="form-label required">{{ __('labels.per_km_charge') }}</label>
+                                                    <input type="number" step="any" min="0" class="form-control" name="per_km_charge"
+                                                           placeholder="{{ __('labels.enter_charge_per_km') }}"
+                                                           value="{{ old('per_km_charge', $store->per_km_charge ?? '') }}"/>
+                                                    @error('per_km_charge')
+                                                    <div class="text-danger mt-2">{{ $message }}</div>
+                                                    @enderror
+                                                </div>
+
+                                                <!-- minimum_order_amount -->
+                                                <div class="mb-3 shipping-cost-input-group" id="minimum-order-amount-group" style="display: {{ old('shipping_cost_type', $store->shipping_cost_type ?? '') === 'free_over_amount' ? 'block' : 'none' }};">
+                                                    <label class="form-label required">{{ __('labels.minimum_order_amount') }}</label>
+                                                    <input type="number" step="any" min="0" class="form-control" name="minimum_order_amount"
+                                                           placeholder="{{ __('labels.enter_minimum_amount') }}"
+                                                           value="{{ old('minimum_order_amount', $store->minimum_order_amount ?? '') }}"/>
+                                                    @error('minimum_order_amount')
+                                                    <div class="text-danger mt-2">{{ $message }}</div>
+                                                    @enderror
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
                                     <div class="card-footer text-end">
                                     <div class="d-flex">
                                             <button type="submit"
@@ -314,4 +397,48 @@
         async defer>
     </script>
     <script src="{{ hyperAsset('assets/js/stores.js')}}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const shippingMethodRadios = document.querySelectorAll('input[name="shipping_method"]');
+            const deliveryFieldsContainer = document.getElementById('delivery-fields-container');
+            const shippingCostTypeSelect = document.getElementById('shipping_cost_type');
+            const costInputGroups = document.querySelectorAll('.shipping-cost-input-group');
+
+            function toggleDeliveryFields() {
+                const selectedRadio = document.querySelector('input[name="shipping_method"]:checked');
+                const selectedMethod = selectedRadio ? selectedRadio.value : 'delivery';
+                if (selectedMethod === 'delivery') {
+                    deliveryFieldsContainer.style.display = 'block';
+                } else {
+                    deliveryFieldsContainer.style.display = 'none';
+                }
+            }
+
+            function toggleCostTypeFields() {
+                const selectedType = shippingCostTypeSelect.value;
+                costInputGroups.forEach(group => {
+                    group.style.display = 'none';
+                });
+                if (selectedType === 'fixed') {
+                    document.getElementById('fixed-delivery-charge-group').style.display = 'block';
+                } else if (selectedType === 'radius_based') {
+                    document.getElementById('per-km-charge-group').style.display = 'block';
+                } else if (selectedType === 'free_over_amount') {
+                    document.getElementById('minimum-order-amount-group').style.display = 'block';
+                }
+            }
+
+            shippingMethodRadios.forEach(radio => {
+                radio.addEventListener('change', toggleDeliveryFields);
+            });
+
+            if (shippingCostTypeSelect) {
+                shippingCostTypeSelect.addEventListener('change', toggleCostTypeFields);
+            }
+
+            // Initialize state
+            toggleDeliveryFields();
+            toggleCostTypeFields();
+        });
+    </script>
 @endpush
