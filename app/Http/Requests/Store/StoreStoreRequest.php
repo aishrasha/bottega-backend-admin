@@ -48,6 +48,12 @@ class StoreStoreRequest extends FormRequest
             'account_number' => 'required|numeric',
             'routing_number' => 'required|numeric',
             'bank_account_type' => ['required', new Enum(BankAccountTypeEnum::class)],
+            'shipping_method' => 'required|string|in:delivery,pickup',
+            'delivery_radius' => 'required_if:shipping_method,delivery|nullable|numeric|min:0',
+            'shipping_cost_type' => 'required_if:shipping_method,delivery|nullable|string|in:fixed,radius_based,free_over_amount',
+            'fixed_delivery_charge' => 'required_if:shipping_cost_type,fixed|nullable|numeric|min:0',
+            'per_km_charge' => 'required_if:shipping_cost_type,radius_based|nullable|numeric|min:0',
+            'minimum_order_amount' => 'required_if:shipping_cost_type,free_over_amount|nullable|numeric|min:0',
         ];
     }
 }
