@@ -145,6 +145,35 @@ class DeliveryZoneService
     }
 
     /**
+     * Get IDs of stores whose location is within $radiusKm km from given coordinates.
+     * Uses Haversine formula directly in SQL for performance.
+     *
+     * @param float $latitude  User's latitude
+     * @param float $longitude User's longitude
+     * @param float $radiusKm  Radius in kilometres
+     * @return array<int>      Array of store IDs within the radius
+     */
+    public static function getStoreIdsWithinRadius(float $latitude, float $longitude, float $radiusKm): array
+    {
+        return Store::where('verification_status', StoreVerificationStatusEnum::APPROVED())
+            ->where('visibility_status', StoreVisibilityStatusEnum::VISIBLE())
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->selectRaw(
+                'id,
+                 ( 6371 * acos(
+                     cos(radians(?)) * cos(radians(latitude)) *
+                     cos(radians(longitude) - radians(?)) +
+                     sin(radians(?)) * sin(radians(latitude))
+                 ) ) AS distance_km',
+                [$latitude, $longitude, $latitude]
+            )
+            ->havingRaw('distance_km <= ?', [$radiusKm])
+            ->pluck('id')
+            ->toArray();
+    }
+
+    /**
      * Get the nearest delivery zone to a point
      */
     public static function getNearestZone(float $latitude, float $longitude): ?DeliveryZone
