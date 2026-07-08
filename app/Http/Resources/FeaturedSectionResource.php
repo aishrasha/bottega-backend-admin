@@ -24,6 +24,7 @@ class FeaturedSectionResource extends JsonResource
         $latitude = $this->additional['latitude'] ?? null;
         $longitude = $this->additional['longitude'] ?? null;
         $zoneInfo = $this->additional['zone_info'] ?? null;
+        $radiusStoreIds = $this->additional['radius_store_ids'] ?? null; // null = no radius filter
 
         // Get products based on location if coordinates are provided
         if ($latitude && $longitude && $zoneInfo) {
@@ -39,7 +40,12 @@ class FeaturedSectionResource extends JsonResource
             ->pluck('id')
             ->toArray();
 
-            // Filter products by stores in the zone
+            // If radius filter is active, intersect zone stores with radius-based stores
+            if ($radiusStoreIds !== null) {
+                $storeIds = array_values(array_intersect($storeIds, $radiusStoreIds));
+            }
+
+            // Filter products by stores in the zone (with optional radius)
             $productsQuery->with([
                 'variants' => function ($q) use ($storeIds) {
                     $q->whereHas('storeProductVariants', function ($sq) use ($storeIds) {

@@ -54,7 +54,6 @@ class FeaturedSectionApiController extends Controller
             $longitude = $request->input('longitude');
             $radiusKm = $request->input('radiuskm');
             $radiusKm = ($radiusKm !== null && (float)$radiusKm <= 0) ? null : ($radiusKm !== null ? (float)$radiusKm : null);
-
             // Validate and get category if scope_category_slug is provided
             $category = null;
             if ($request->has('scope_category_slug')) {
@@ -100,6 +99,7 @@ class FeaturedSectionApiController extends Controller
 
             // Check if location is provided and get zone info
             $zoneInfo = null;
+            $radiusStoreIds = null; // null means no radius filter
             if ($latitude && $longitude) {
                 $zoneInfo = DeliveryZoneService::getZonesAtPoint($latitude, $longitude, $radiusKm);
 
@@ -111,10 +111,15 @@ class FeaturedSectionApiController extends Controller
                         status: 404
                     );
                 }
+
+                // If radiusKm is provided, get stores within that radius and intersect with zone stores
+                if ($radiusKm) {
+                    $radiusStoreIds = DeliveryZoneService::getStoreIdsWithinRadius($latitude, $longitude, $radiusKm);
+                }
             }
 
             // Transform using FeaturedSectionResource
-            $featuredSections->getCollection()->transform(function ($section) use ($productsLimit, $latitude, $longitude, $zoneInfo) {
+            $featuredSections->getCollection()->transform(function ($section) use ($productsLimit, $latitude, $longitude, $zoneInfo, $radiusStoreIds) {
                 $resource = new FeaturedSectionResource($section);
                 $additional = ['products_limit' => $productsLimit];
 
@@ -123,6 +128,9 @@ class FeaturedSectionApiController extends Controller
                     $additional['latitude'] = $latitude;
                     $additional['longitude'] = $longitude;
                     $additional['zone_info'] = $zoneInfo;
+                    if ($radiusStoreIds !== null) {
+                        $additional['radius_store_ids'] = $radiusStoreIds;
+                    }
                 }
 
                 $resource->additional($additional);
@@ -213,6 +221,11 @@ class FeaturedSectionApiController extends Controller
                 $additional['latitude'] = $latitude;
                 $additional['longitude'] = $longitude;
                 $additional['zone_info'] = $zoneInfo;
+
+                // If radiusKm is provided, pass radius-filtered store IDs to resource
+                if ($radiusKm) {
+                    $additional['radius_store_ids'] = DeliveryZoneService::getStoreIdsWithinRadius($latitude, $longitude, $radiusKm);
+                }
             }
 
             $resource->additional($additional);
@@ -321,10 +334,16 @@ class FeaturedSectionApiController extends Controller
                     ->pluck('id')
                     ->toArray();
 
+                // If radiusKm is provided, further filter stores by distance from user
+                if ($radiusKm) {
+                    $radiusStoreIds = DeliveryZoneService::getStoreIdsWithinRadius($latitude, $longitude, $radiusKm);
+                    $storeIds = array_values(array_intersect($storeIds, $radiusStoreIds));
+                }
+
                 // Build base products query with sorting aware of store IDs
                 $productsQuery = $featuredSection->getProductsQuery($sort, $storeIds);
 
-                // Filter products by stores in the zone
+                // Filter products by stores in the zone (with optional radius)
                 $productsQuery->with([
                     'variants' => function ($q) use ($storeIds) {
                         $q->whereHas('storeProductVariants', function ($sq) use ($storeIds) {
