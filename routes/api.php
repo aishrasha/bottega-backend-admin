@@ -72,9 +72,9 @@ Route::prefix('delivery-zone')->name('delivery_zone.')->group(function () {
     // Route::get('/check', [DeliveryZoneApiController::class, 'checkDelivery']);
     // Route::get('/stores', [StoreApiController::class, 'getStoresByLocation']);
     // Route::get('/products', [ProductApiController::class, 'index']);
-    Route::get('/{id}', [DeliveryZoneApiController::class, 'show']);
-    Route::put('/{id}', [DeliveryZoneApiController::class, 'update']);
-    Route::delete('/{id}', [DeliveryZoneApiController::class, 'destroy']);
+    Route::get('/{id}', [DeliveryZoneApiController::class, 'show'])->whereNumber('id');
+    Route::put('/{id}', [DeliveryZoneApiController::class, 'update'])->whereNumber('id');
+    Route::delete('/{id}', [DeliveryZoneApiController::class, 'destroy'])->whereNumber('id');
 });
 
     // users routes
