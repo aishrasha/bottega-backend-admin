@@ -32,8 +32,8 @@ class StoreSellerRequest extends FormRequest
             'email' => 'required_without:user_id|string|email|max:255|unique:users,email',
             'mobile' => 'required_without:user_id|regex:/^([0-9\s\-\+\(\)]*)$/|min:7|unique:users,mobile',
             'password' => 'required_without:user_id|string',
-            // Seller fields
-//            'user_id' => 'nullable|exists:users,id',
+             // Seller fields
+            //'user_id' => 'nullable|exists:users,id',
             'address' => 'required|string|max:255',
             'city' => 'required|string|max:255',
             'state' => 'required|string|max:255',
@@ -42,8 +42,8 @@ class StoreSellerRequest extends FormRequest
             'country' => 'required|string|max:255',
             'latitude' => 'nullable|string|max:255',
             'longitude' => 'nullable|string|max:255',
-            'business_license' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
-            'articles_of_incorporation' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'business_license' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'articles_of_incorporation' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'national_identity_card' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
             'authorized_signature' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
         ];
@@ -60,8 +60,8 @@ class StoreSellerRequest extends FormRequest
             'email.required_without' => __('validation.required', ['attribute' => 'Email']),
             'mobile.required_without' => __('validation.required', ['attribute' => 'Mobile']),
             'password.required_without' => __('validation.required', ['attribute' => 'Password']),
-            'business_license.required' => __('validation.required', ['attribute' => 'Business License']),
-            'articles_of_incorporation.required' => __('validation.required', ['attribute' => 'Articles of Incorporation']),
+            // 'business_license.required' => __('validation.required', ['attribute' => 'Business License']),
+            // 'articles_of_incorporation.required' => __('validation.required', ['attribute' => 'Articles of Incorporation']),
             'national_identity_card.required' => __('validation.required', ['attribute' => 'National Identity Card']),
             'authorized_signature.required' => __('validation.required', ['attribute' => 'Authorized Signature']),
         ];
