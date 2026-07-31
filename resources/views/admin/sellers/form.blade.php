@@ -235,7 +235,7 @@
                                         <div class="card-body">
                                             <div class="mb-3">
                                                 <label
-                                                    class="form-label required">{{ __('labels.business_license') }}</label>
+                                                    class="form-label">{{ __('labels.business_license') }}</label>
                                                 <x-filepond_image name="business_license"
                                                                   imageUrl="{{$seller->business_license ?? null}}"/>
                                                 <small
@@ -246,7 +246,7 @@
                                             </div>
                                             <div class="mb-3">
                                                 <label
-                                                    class="form-label required">{{ __('labels.articles_of_incorporation') }}</label>
+                                                    class="form-label">{{ __('labels.articles_of_incorporation') }}</label>
                                                 <x-filepond_image name="articles_of_incorporation"
                                                                   imageUrl="{{$seller->articles_of_incorporation ?? null}}"/>
                                                 <small
