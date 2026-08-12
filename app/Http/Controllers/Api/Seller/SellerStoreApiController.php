@@ -228,7 +228,9 @@ class SellerStoreApiController extends Controller
             data: [
                 'status' => StoreStatusEnum::values(),
                 'visibility_status' => StoreVisibilityStatusEnum::values(),
-                'verification_status' => StoreVerificationStatusEnum::values()
+                'verification_status' => StoreVerificationStatusEnum::values(),
+                'shipping_method' => ['delivery', 'pickup', 'both'],
+                'shipping_cost_type' => ['fixed', 'radius_based', 'free_over_amount'],
             ]
         );
     }

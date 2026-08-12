@@ -46,11 +46,11 @@ class StoreSellerRequest extends FormRequest
              // Seller fields
             //'user_id' => 'nullable|exists:users,id',
             'address' => 'required|string|max:255',
-            'city' => 'required|string|max:255',
-            'state' => 'required|string|max:255',
-            'landmark' => 'required|string|max:255',
-            'zipcode' => 'required|string|max:255',
-            'country' => 'required|string|max:255',
+            'city' => 'nullable|string|max:255',
+            'state' => 'nullable|string|max:255',
+            'landmark' => 'nullable|string|max:255',
+            'zipcode' => 'nullable|string|max:255',
+            'country' => 'nullable|string|max:255',
 
             'tax_name' => 'required|string|max:255',
             'tax_number' => 'required|string|max:50',

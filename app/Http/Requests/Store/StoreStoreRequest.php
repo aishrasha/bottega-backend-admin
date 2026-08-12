@@ -52,17 +52,13 @@ class StoreStoreRequest extends FormRequest
             'account_number' => 'nullable|numeric',
             'routing_number' => 'nullable|numeric',
             'bank_account_type' => ['nullable', new Enum(BankAccountTypeEnum::class)],
-            'shipping_method' => 'nullable|string|in:delivery,pickup',
-            'delivery_radius' => 'required_if:shipping_method,delivery|nullable|numeric|min:0',
-            'shipping_cost_type' => 'required_if:shipping_method,delivery|nullable|string|in:fixed,radius_based,free_over_amount',
+            'shipping_method' => 'nullable|string|in:delivery,pickup,both',
+            'delivery_radius' => 'required_if:shipping_method,delivery,both|nullable|numeric|min:0',
+            'order_preparation_time' => 'nullable|integer|min:0',
+            'shipping_cost_type' => 'required_if:shipping_method,delivery,both|nullable|string|in:fixed,radius_based,free_over_amount',
             'fixed_delivery_charge' => 'required_if:shipping_cost_type,fixed|nullable|numeric|min:0',
             'per_km_charge' => 'required_if:shipping_cost_type,radius_based|nullable|numeric|min:0',
             'minimum_order_amount' => 'required_if:shipping_cost_type,free_over_amount|nullable|numeric|min:0',
-            // 'delivery_radius'     => 'nullable|numeric|min:0',
-            // 'shipping_cost_type'  => 'nullable|string|in:fixed,radius_based,free_over_amount',
-            // 'fixed_delivery_charge' => 'nullable|numeric|min:0',
-            // 'per_km_charge'       => 'nullable|numeric|min:0',
-            // 'minimum_order_amount'=> 'nullable|numeric|min:0',
         ];
     }
 }
