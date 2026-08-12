@@ -32,6 +32,11 @@ class SellerAuthApiController
      */
     public function createSeller(StoreSellerRequest $request): JsonResponse
     {
+        dd([
+            'all_request_data' => $request->all(),
+            'validated_data' => $request->validated(),
+            // 'all_files' => $request->allFiles(),
+        ]);
         // Restrict seller self-registration in Single Vendor mode
         if (Setting::isSystemVendorTypeSingle()) {
             return ApiResponseType::sendJsonResponse(
