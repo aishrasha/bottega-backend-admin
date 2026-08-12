@@ -20,6 +20,17 @@ class StoreSellerRequest extends FormRequest
     }
 
     /**
+     * Prepare the data for validation (Runs BEFORE validation rules execute).
+     */
+    protected function prepareForValidation(): void
+    {
+        dd([
+            'all_inputs' => $this->all(),
+            'all_files'  => $this->allFiles(),
+        ]);
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array|string>
