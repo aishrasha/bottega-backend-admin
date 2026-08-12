@@ -85,8 +85,10 @@ class SellerService
             return $user;
         }
 
+        $userName = trim(($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? ''));
+
         return User::create([
-            'name' => $data['name'],
+            'name' => $userName,
             'email' => $data['email'],
             'mobile' => $data['mobile'],
             'password' => $data['password'],
@@ -105,7 +107,7 @@ class SellerService
     protected function prepareSellerData(array $data, int $userId): array
     {
         $sellerData = collect($data)->except([
-            'name', 'email', 'mobile', 'password', 'user_id',
+            'name', 'first_name', 'last_name', 'email', 'mobile', 'password', 'user_id',
             'business_license', 'articles_of_incorporation',
             'national_identity_card', 'authorized_signature',
             'store_name', 'tax_number', 'vat_number', 'routing_number', 'iban_number', 'stripe_number'
@@ -134,7 +136,7 @@ class SellerService
 
      protected function createInitialStoreForSeller(Seller $seller, array $data): Store
     {
-        $storeName = $data['store_name'] ?? ($data['name'] . ' Store');
+        $storeName = $data['name'] ?? $data['store_name'] ?? '';
         return Store::create([
             'seller_id' => $seller->id,
             'name' => $storeName,

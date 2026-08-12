@@ -145,15 +145,20 @@ class StoreService
         return DB::transaction(function () use ($request, $store) {
             $validated = $request->validated();
 
-            $isInZone = DeliveryZoneService::getZonesAtPoint($validated['latitude'], $validated['longitude']);
-            if ($isInZone['exists'] === false) {
-                throw new \RuntimeException('Store location is not within any delivery zone');
+            $isInZone = null;
+            if (!empty($validated['latitude']) && !empty($validated['longitude'])) {
+                $isInZone = DeliveryZoneService::getZonesAtPoint($validated['latitude'], $validated['longitude']);
+                if ($isInZone['exists'] === false) {
+                    throw new \RuntimeException('Store location is not within any delivery zone');
+                }
             }
 
-            $country = Country::where('name', $validated['country'])->firstOrFail();
-            if (!empty($country->phonecode)) {
-                $validated['country_code'] = $country->phonecode;
-                $validated['currency_code'] = $country->currency;
+            if (!empty($validated['country'])) {
+                $country = Country::where('name', $validated['country'])->first();
+                if ($country && !empty($country->phonecode)) {
+                    $validated['country_code'] = $country->phonecode;
+                    $validated['currency_code'] = $country->currency;
+                }
             }
 
             $store->update($validated);
