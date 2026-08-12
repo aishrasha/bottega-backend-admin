@@ -40,11 +40,16 @@ class StoreSellerRequest extends FormRequest
     {
         $rules = [
             // User fields
-            'name' => 'required_without:user_id|string|max:255',
+            'first_name' => 'required_without:user_id|string|max:255',
+            'last_name' => 'required_without:user_id|string|max:255',
             'email' => 'required_without:user_id|string|email|max:255|unique:users,email',
             'mobile' => 'required_without:user_id|regex:/^([0-9\s\-\+\(\)]*)$/|min:7|unique:users,mobile',
             'password' => 'required_without:user_id|string',
-             // Seller fields
+
+            // Store fields
+            'name' => 'required|string|max:255', // Store name stored in stores table
+
+            // Seller fields
             //'user_id' => 'nullable|exists:users,id',
             'address' => 'required|string|max:255',
             'city' => 'nullable|string|max:255',
@@ -73,7 +78,9 @@ class StoreSellerRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required_without' => __('validation.required', ['attribute' => 'Name']),
+            'first_name.required_without' => __('validation.required', ['attribute' => 'First Name']),
+            'last_name.required_without' => __('validation.required', ['attribute' => 'Last Name']),
+            'name.required' => __('validation.required', ['attribute' => 'Store Name']),
             'email.required_without' => __('validation.required', ['attribute' => 'Email']),
             'mobile.required_without' => __('validation.required', ['attribute' => 'Mobile']),
             'password.required_without' => __('validation.required', ['attribute' => 'Password']),
