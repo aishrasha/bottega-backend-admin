@@ -40,6 +40,14 @@ class StoreSellerRequest extends FormRequest
             'landmark' => 'required|string|max:255',
             'zipcode' => 'required|string|max:255',
             'country' => 'required|string|max:255',
+
+            'tax_name' => 'required|string|max:255',
+            'tax_number' => 'required|string|max:50',
+            'bank_name' => 'required|string|max:255',
+            'bank_branch_code' => 'required|string|max:50',
+            'account_holder_name' => 'required|string|max:255',
+            'account_number' => 'required|numeric',
+
             'latitude' => 'nullable|string|max:255',
             'longitude' => 'nullable|string|max:255',
             'business_license' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',

@@ -20,6 +20,7 @@ use App\Http\Requests\Store\StoreStoreRequest;
 use App\Http\Requests\Store\UpdateStoreRequest;
 use App\Http\Requests\Store\VerifyStoreRequest;
 use App\Models\Country;
+use App\Models\Category;
 use App\Models\Seller;
 use App\Models\Setting;
 use App\Models\Store;
@@ -256,10 +257,11 @@ class StoreController extends Controller
     public function create(): View
     {
         $this->authorize('create', Store::class);
+        $categories = Category::where('status', 'active')->get();
         $bankAccountTypes = BankAccountTypeEnum::values();
         $setting = Setting::find(SettingTypeEnum::WEB());
         $googleApiKey = $setting->value['googleMapKey'] ?? null;
-        return view($this->panelView('stores.form'), compact('bankAccountTypes', 'googleApiKey'));
+        return view($this->panelView('stores.form'), compact('categories', 'bankAccountTypes', 'googleApiKey'));
     }
 
     public function store(StoreStoreRequest $request): JsonResponse
@@ -275,14 +277,30 @@ class StoreController extends Controller
             }
             $validated = $request->safe()->except('address_proof', 'voided_check');
             $validated['seller_id'] = $seller->id;
-            $isExistInZone = DeliveryZoneService::getZonesAtPoint($validated['latitude'], $validated['longitude']);
-            if ($isExistInZone['exists'] === false) {
-                return ApiResponseType::sendJsonResponse(success: false, message: 'Store location is not within any delivery zone');
+            // $isExistInZone = DeliveryZoneService::getZonesAtPoint($validated['latitude'], $validated['longitude']);
+            // if ($isExistInZone['exists'] === false) {
+            //     return ApiResponseType::sendJsonResponse(success: false, message: 'Store location is not within any delivery zone');
+            // }
+            // Safe Delivery Zone Check (Only if lat/lng are provided)
+            $isExistInZone = null;
+            if (!empty($validated['latitude']) && !empty($validated['longitude'])) {
+                $isExistInZone = DeliveryZoneService::getZonesAtPoint($validated['latitude'], $validated['longitude']);
+                if ($isExistInZone['exists'] === false) {
+                    return ApiResponseType::sendJsonResponse(success: false, message: 'Store location is not within any delivery zone');
+                }
             }
-            $country = Country::where('name', $validated['country'])->firstOrFail();
-            if (!empty($country->phonecode)) {
-                $validated['country_code'] = $country->phonecode;
-                $validated['currency_code'] = $country->currency;
+            // $country = Country::where('name', $validated['country'])->firstOrFail();
+            // if (!empty($country->phonecode)) {
+            //     $validated['country_code'] = $country->phonecode;
+            //     $validated['currency_code'] = $country->currency;
+            // }
+            // Safe Country Lookup (Only if country is provided)
+            if (!empty($validated['country'])) {
+                $country = Country::where('name', $validated['country'])->first();
+                if ($country && !empty($country->phonecode)) {
+                    $validated['country_code'] = $country->phonecode;
+                    $validated['currency_code'] = $country->currency;
+                }
             }
             $validated['verification_status'] = StoreVerificationStatusEnum::NOT_APPROVED();
             $validated['visibility_status'] = StoreVisibilityStatusEnum::DRAFT();
@@ -299,7 +317,10 @@ class StoreController extends Controller
 
             // Update usage after adding (multivendor only)
             $this->recordUsageIfMultivendor($seller->id, SubscriptionPlanKeyEnum::STORE_LIMIT());
-            if ($isExistInZone['zone_id']) {
+            // if ($isExistInZone['zone_id']) {
+            //     $store->zones()->sync([$isExistInZone['zone_id']]);
+            // }
+            if (!empty($isExistInZone['zone_id'])) {
                 $store->zones()->sync([$isExistInZone['zone_id']]);
             }
             if ($request->hasFile('store_logo')) {
@@ -333,10 +354,11 @@ class StoreController extends Controller
     {
         $store = Store::findOrFail($id);
         $this->authorize('update', $store);
+        $categories = Category::where('status', 'active')->get();
         $bankAccountTypes = BankAccountTypeEnum::values();
         $setting = Setting::find(SettingTypeEnum::AUTHENTICATION());
         $googleApiKey = $setting->value['googleApiKey'] ?? null;
-        return view($this->panelView('stores.form'), compact('bankAccountTypes', 'store', 'googleApiKey'));
+        return view($this->panelView('stores.form'), compact('categories', 'bankAccountTypes', 'store', 'googleApiKey'));
     }
 
     public function show($id): View
@@ -356,15 +378,32 @@ class StoreController extends Controller
             DB::beginTransaction();
             $store = Store::findOrFail($id);
             $validated = $request->validated();
-            $isExistInZone = DeliveryZoneService::getZonesAtPoint($validated['latitude'], $validated['longitude']);
-            if ($isExistInZone['exists'] === false) {
-                return ApiResponseType::sendJsonResponse(success: false, message: 'Store location is not within any delivery zone');
+            // $isExistInZone = DeliveryZoneService::getZonesAtPoint($validated['latitude'], $validated['longitude']);
+            // if ($isExistInZone['exists'] === false) {
+            //     return ApiResponseType::sendJsonResponse(success: false, message: 'Store location is not within any delivery zone');
+            // }
+            // $country = Country::where('name', $validated['country'])->firstOrFail();
+            // if (!empty($country->phonecode)) {
+            //     $validated['country_code'] = $country->phonecode;
+            //     $validated['currency_code'] = $country->currency;
+            // }
+            // Safe Delivery Zone Check (Only if lat/lng are provided)
+            $isExistInZone = null;
+            if (!empty($validated['latitude']) && !empty($validated['longitude'])) {
+                $isExistInZone = DeliveryZoneService::getZonesAtPoint($validated['latitude'], $validated['longitude']);
+                if ($isExistInZone['exists'] === false) {
+                    return ApiResponseType::sendJsonResponse(success: false, message: 'Store location is not within any delivery zone');
+                }
             }
-            $country = Country::where('name', $validated['country'])->firstOrFail();
-            if (!empty($country->phonecode)) {
-                $validated['country_code'] = $country->phonecode;
-                $validated['currency_code'] = $country->currency;
+            // Safe Country Lookup (Only if country is provided)
+            if (!empty($validated['country'])) {
+                $country = Country::where('name', $validated['country'])->first();
+                if ($country && !empty($country->phonecode)) {
+                    $validated['country_code'] = $country->phonecode;
+                    $validated['currency_code'] = $country->currency;
+                }
             }
+
             $this->authorize('update', $store);
 
             $store->update($validated);
@@ -374,7 +413,10 @@ class StoreController extends Controller
             if ($request->hasFile('store_banner')) {
                 SpatieMediaService::update($request, $store, SpatieMediaCollectionName::STORE_BANNER());
             }
-            if ($isExistInZone['zone_id']) {
+            // if ($isExistInZone['zone_id']) {
+            //     $store->zones()->sync([$isExistInZone['zone_id']]);
+            // }
+            if (!empty($isExistInZone['zone_id'])) {
                 $store->zones()->sync([$isExistInZone['zone_id']]);
             }
             event(new StoreUpdated($store));
@@ -411,7 +453,6 @@ class StoreController extends Controller
             }
             DB::commit();
             return ApiResponseType::sendJsonResponse(true, 'Store deleted successfully', []);
-
         } catch (AuthorizationException $e) {
             DB::rollBack();
             return ApiResponseType::sendJsonResponse(false, 'Unauthorized action: ' . $e->getMessage(), []);

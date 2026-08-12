@@ -49,32 +49,77 @@ class StoreService
     /**
      * Create a store for seller using validated request data.
      */
-    public function createForSeller(StoreStoreRequest $request, Seller $seller): Store
+    // public function createForSeller(StoreStoreRequest $request, Seller $seller): Store
+    // {
+    //     return DB::transaction(function () use ($request, $seller) {
+    //         $validated = $request->safe()->except('address_proof', 'voided_check');
+    //         $validated['seller_id'] = $seller->id;
+
+    //         $isInZone = DeliveryZoneService::getZonesAtPoint($validated['latitude'], $validated['longitude']);
+    //         if ($isInZone['exists'] === false) {
+    //             throw new \RuntimeException('Store location is not within any delivery zone');
+    //         }
+
+    //         $country = Country::where('name', $validated['country'])->firstOrFail();
+    //         if (!empty($country->phonecode)) {
+    //             $validated['country_code'] = $country->phonecode;
+    //             $validated['currency_code'] = $country->currency;
+    //         }
+
+    //         $validated['verification_status'] = StoreVerificationStatusEnum::NOT_APPROVED();
+    //         $validated['visibility_status'] = StoreVisibilityStatusEnum::DRAFT();
+
+    //         $store = Store::create($validated);
+
+    //         if (!empty($isInZone['zone_id'])) {
+    //             $store->zones()->sync([$isInZone['zone_id']]);
+    //         }
+
+    //         if ($request->hasFile('store_logo')) {
+    //             SpatieMediaService::upload($store, SpatieMediaCollectionName::STORE_LOGO());
+    //         }
+    //         if ($request->hasFile('store_banner')) {
+    //             SpatieMediaService::upload($store, SpatieMediaCollectionName::STORE_BANNER());
+    //         }
+    //         if ($request->hasFile('address_proof')) {
+    //             SpatieMediaService::upload($store, SpatieMediaCollectionName::ADDRESS_PROOF());
+    //         }
+    //         if ($request->hasFile('voided_check')) {
+    //             SpatieMediaService::upload($store, SpatieMediaCollectionName::VOIDED_CHECK());
+    //         }
+
+    //         event(new StoreCreated($store));
+
+    //         return $store;
+    //     });
+    // }
+      public function createForSeller(StoreStoreRequest $request, Seller $seller): Store
     {
         return DB::transaction(function () use ($request, $seller) {
-            $validated = $request->safe()->except('address_proof', 'voided_check');
+            $validated = $request->safe()->except('address_proof', 'voided_check', 'store_logo', 'store_banner');
             $validated['seller_id'] = $seller->id;
-
-            $isInZone = DeliveryZoneService::getZonesAtPoint($validated['latitude'], $validated['longitude']);
-            if ($isInZone['exists'] === false) {
-                throw new \RuntimeException('Store location is not within any delivery zone');
+            // Only check delivery zone IF latitude and longitude are provided
+            $isInZone = null;
+            if (!empty($validated['latitude']) && !empty($validated['longitude'])) {
+                $isInZone = DeliveryZoneService::getZonesAtPoint($validated['latitude'], $validated['longitude']);
+                if ($isInZone['exists'] === false) {
+                    throw new \RuntimeException('Store location is not within any delivery zone');
+                }
             }
-
-            $country = Country::where('name', $validated['country'])->firstOrFail();
-            if (!empty($country->phonecode)) {
-                $validated['country_code'] = $country->phonecode;
-                $validated['currency_code'] = $country->currency;
+            // Safely look up country details IF country is provided
+            if (!empty($validated['country'])) {
+                $country = Country::where('name', $validated['country'])->first();
+                if ($country && !empty($country->phonecode)) {
+                    $validated['country_code'] = $country->phonecode;
+                    $validated['currency_code'] = $country->currency;
+                }
             }
-
             $validated['verification_status'] = StoreVerificationStatusEnum::NOT_APPROVED();
             $validated['visibility_status'] = StoreVisibilityStatusEnum::DRAFT();
-
             $store = Store::create($validated);
-
             if (!empty($isInZone['zone_id'])) {
                 $store->zones()->sync([$isInZone['zone_id']]);
             }
-
             if ($request->hasFile('store_logo')) {
                 SpatieMediaService::upload($store, SpatieMediaCollectionName::STORE_LOGO());
             }
@@ -87,9 +132,7 @@ class StoreService
             if ($request->hasFile('voided_check')) {
                 SpatieMediaService::upload($store, SpatieMediaCollectionName::VOIDED_CHECK());
             }
-
             event(new StoreCreated($store));
-
             return $store;
         });
     }

@@ -6,8 +6,12 @@ use App\Events\Seller\SellerRegistered;
 use App\Models\Country;
 use App\Models\Seller;
 use App\Models\User;
+use App\Models\Store;
+use Illuminate\Support\Str;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
 
 class SellerService
 {
@@ -32,6 +36,10 @@ class SellerService
 
             $this->handleMediaUploads($seller, $files);
 
+            $this->createInitialStoreForSeller($seller, $data);
+
+            // Log::info('Seller created successfully:', ['seller_id' => $seller->id, 'data' => $data]);
+
             DB::commit();
 
             event(new SellerRegistered($seller, $user));
@@ -39,6 +47,7 @@ class SellerService
             return $seller;
         } catch (\Exception $e) {
             DB::rollBack();
+            //  Log::error('Seller creation failed: ' . $e->getMessage());
             throw $e;
         }
     }
@@ -88,7 +97,9 @@ class SellerService
         $sellerData = collect($data)->except([
             'name', 'email', 'mobile', 'password', 'user_id',
             'business_license', 'articles_of_incorporation',
-            'national_identity_card', 'authorized_signature'
+            'national_identity_card', 'authorized_signature',
+             'store_name', 'tax_name', 'tax_number', 'bank_name',
+            'bank_branch_code', 'account_holder_name', 'account_number', 'routing_number'
         ])->toArray();
 
         if (isset($sellerData['country'])) {
@@ -110,6 +121,45 @@ class SellerService
      * @param array $files
      * @return void
      */
+
+
+     protected function createInitialStoreForSeller(Seller $seller, array $data): Store
+    {
+        $storeName = $data['store_name'] ?? ($data['name'] . ' Store');
+        return Store::create([
+            'seller_id' => $seller->id,
+            'name' => $storeName,
+            'slug' => Str::slug($storeName . '-' . Str::random(5)),
+            'address' => $data['address'],
+            'city' => $data['city'],
+            'landmark' => $data['landmark'] ?? '',
+            'state' => $data['state'],
+            'zipcode' => $data['zipcode'],
+            'country' => $data['country'],
+            'country_code' => $seller->country_code ?? '34',
+            'latitude' => $data['latitude'] ?? 0,
+            'longitude' => $data['longitude'] ?? 0,
+            'contact_email' => $data['email'],
+            'contact_number' => $data['mobile'],
+            // 'address_proof' => '',
+            // 'voided_check' => '',
+            'tax_name' => $data['tax_name'] ?? 'VAT',
+            'tax_number' => $data['tax_number'] ?? '',
+            'bank_name' => $data['bank_name'] ?? '',
+            'bank_branch_code' => $data['bank_branch_code'] ?? '',
+            'account_holder_name' => $data['account_holder_name'] ?? $data['name'],
+            'account_number' => $data['account_number'] ?? '',
+            'routing_number' => $data['routing_number'] ?? '0',
+            'bank_account_type' => 'checking',
+            'currency_code' => 'EUR',
+            'about_us' => '',
+            'metadata' => [],
+            'verification_status' => 'not_approved',
+            'visibility_status' => 'draft',
+        ]);
+    }
+
+
     protected function handleMediaUploads(Seller $seller, array $files): void
     {
         $collections = [

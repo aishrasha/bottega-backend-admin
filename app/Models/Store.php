@@ -25,6 +25,7 @@ class Store extends Model implements HasMedia
     protected $appends = ['distance'];
     protected $fillable = [
         'seller_id',
+        'category_id',
         'name',
         'slug',
         'address',
@@ -39,6 +40,7 @@ class Store extends Model implements HasMedia
         'contact_email',
         'contact_number',
         'description',
+        'short_description',
         'timing',
         'address_proof',
         'voided_check',
@@ -80,7 +82,7 @@ class Store extends Model implements HasMedia
         'domestic_shipping_charges' => 'decimal:2',
         'international_shipping_charges' => 'decimal:2',
         'fulfillment_type' => StoreFulfillmentTypeEnum::class,
-//        'status' => StoreStatusEnum::class,
+        //        'status' => StoreStatusEnum::class,
         'verification_status' => StoreVerificationStatusEnum::class,
         'visibility_status' => StoreVisibilityStatusEnum::class,
         'delivery_radius' => 'double',
@@ -218,5 +220,10 @@ class Store extends Model implements HasMedia
     {
         $this->addMediaCollection(SpatieMediaCollectionName::STORE_LOGO())->singleFile();
         $this->addMediaCollection(SpatieMediaCollectionName::STORE_BANNER())->singleFile();
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
     }
 }
