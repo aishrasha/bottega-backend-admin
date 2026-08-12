@@ -22,13 +22,14 @@ class StoreSellerRequest extends FormRequest
     /**
      * Prepare the data for validation (Runs BEFORE validation rules execute).
      */
-    // protected function prepareForValidation(): void
-    // {
-    //     dd([
-    //         'all_inputs' => $this->all(),
-    //         'all_files'  => $this->allFiles(),
-    //     ]);
-    // }
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('vat_number') && !$this->has('tax_number')) {
+            $this->merge([
+                'tax_number' => $this->vat_number,
+            ]);
+        }
+    }
 
     /**
      * Get the validation rules that apply to the request.
@@ -52,12 +53,9 @@ class StoreSellerRequest extends FormRequest
             'zipcode' => 'nullable|string|max:255',
             'country' => 'nullable|string|max:255',
 
-            'tax_name' => 'required|string|max:255',
             'tax_number' => 'required|string|max:50',
-            'bank_name' => 'required|string|max:255',
-            'bank_branch_code' => 'required|string|max:50',
-            'account_holder_name' => 'required|string|max:255',
-            'account_number' => 'required|numeric',
+            'iban_number' => 'required|string|max:50',
+            'stripe_number' => 'required|string|max:50',
 
             'latitude' => 'nullable|string|max:255',
             'longitude' => 'nullable|string|max:255',
@@ -83,6 +81,14 @@ class StoreSellerRequest extends FormRequest
             // 'articles_of_incorporation.required' => __('validation.required', ['attribute' => 'Articles of Incorporation']),
             'national_identity_card.required' => __('validation.required', ['attribute' => 'National Identity Card']),
             'authorized_signature.required' => __('validation.required', ['attribute' => 'Authorized Signature']),
+            'tax_number.required' => 'vat_number is required',
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'tax_number' => 'vat_number',
         ];
     }
 }

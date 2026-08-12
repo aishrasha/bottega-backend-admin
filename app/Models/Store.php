@@ -74,6 +74,8 @@ class Store extends Model implements HasMedia
         'fixed_delivery_charge',
         'per_km_charge',
         'minimum_order_amount',
+        'iban_number',
+        'stripe_number'
     ];
 
     protected $casts = [

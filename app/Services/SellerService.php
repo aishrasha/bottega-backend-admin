@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\SpatieMediaCollectionName;
 use App\Events\Seller\SellerRegistered;
 use App\Models\Country;
 use App\Models\Seller;
@@ -43,6 +44,15 @@ class SellerService
             DB::commit();
 
             event(new SellerRegistered($seller, $user));
+
+            $seller->business_license = $seller->getFirstMediaUrl(SpatieMediaCollectionName::BUSINESS_LICENSE()) ?: null;
+            $seller->articles_of_incorporation = $seller->getFirstMediaUrl(SpatieMediaCollectionName::ARTICLES_OF_INCORPORATION()) ?: null;
+            $seller->national_identity_card = $seller->getFirstMediaUrl(SpatieMediaCollectionName::NATIONAL_IDENTITY_CARD()) ?: null;
+            $seller->authorized_signature = $seller->getFirstMediaUrl(SpatieMediaCollectionName::AUTHORIZED_SIGNATURE()) ?: null;
+
+            $seller->unsetRelation('media');
+            $seller->makeHidden('media');
+            $seller->load('stores');
 
             return $seller;
         } catch (\Exception $e) {
@@ -98,8 +108,7 @@ class SellerService
             'name', 'email', 'mobile', 'password', 'user_id',
             'business_license', 'articles_of_incorporation',
             'national_identity_card', 'authorized_signature',
-             'store_name', 'tax_name', 'tax_number', 'bank_name',
-            'bank_branch_code', 'account_holder_name', 'account_number', 'routing_number'
+            'store_name', 'tax_number', 'vat_number', 'routing_number', 'iban_number', 'stripe_number'
         ])->toArray();
 
         if (isset($sellerData['country'])) {
@@ -131,27 +140,22 @@ class SellerService
             'name' => $storeName,
             'slug' => Str::slug($storeName . '-' . Str::random(5)),
             'address' => $data['address'],
-            // 'city' => $data['city'],
-            // 'landmark' => $data['landmark'] ?? '',
-            // 'state' => $data['state'],
-            // 'zipcode' => $data['zipcode'],
-            // 'country' => $data['country'],
+            'city' => $data['city']?? '',
+            'landmark' => $data['landmark'] ?? '',
+            'state' => $data['state']?? '',
+            'zipcode' => $data['zipcode']?? '',
+            'country' => $data['country']?? '',
             'country_code' => $seller->country_code ?? '34',
             'latitude' => $data['latitude'] ?? 0,
             'longitude' => $data['longitude'] ?? 0,
             'contact_email' => $data['email'],
             'contact_number' => $data['mobile'],
-            // 'address_proof' => '',
-            // 'voided_check' => '',
-            'tax_name' => $data['tax_name'] ?? 'VAT',
-            'tax_number' => $data['tax_number'] ?? '',
-            'bank_name' => $data['bank_name'] ?? '',
-            'bank_branch_code' => $data['bank_branch_code'] ?? '',
-            'account_holder_name' => $data['account_holder_name'] ?? $data['name'],
-            'account_number' => $data['account_number'] ?? '',
+            'tax_number' => $data['tax_number'] ?? $data['vat_number'] ?? '',
+            'iban_number' => $data['iban_number'] ?? '',
+            'stripe_number' => $data['stripe_number'] ?? '',
             'routing_number' => $data['routing_number'] ?? '0',
-            'bank_account_type' => 'checking',
-            'currency_code' => 'EUR',
+            'bank_account_type' => '',
+            'currency_code' => '',
             'about_us' => '',
             'metadata' => [],
             'verification_status' => 'not_approved',
