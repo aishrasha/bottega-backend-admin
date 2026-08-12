@@ -2150,4 +2150,13 @@ return [
     'enter_charge_per_km' => 'Enter charge per km',
     'minimum_order_amount' => 'Minimum Order Amount',
     'enter_minimum_amount' => 'Enter minimum order amount',
+    'store_identity' => 'Step 1: Store Identity',
+    'location_and_operations' => 'Step 2: Location & Operations',
+    'opening_hours' => 'Opening Hours',
+    'product_category'        => 'Product Category',
+    'enter_short_description' => 'Enter short introduction',
+
+    'both'                   => 'Both (Pickup & Delivery)',
+    'order_prep_time'        => 'Minimum Order Preparation Time (minutes)',
+    'free_delivery'          => 'Free delivery',
 ];
