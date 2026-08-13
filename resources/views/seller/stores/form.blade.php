@@ -183,62 +183,271 @@
                                                     value="{{ old('contact_number', $store->contact_number ?? '') }}" />
                                             </div>
 
-                                            <div class="mb-3">
-                                                <label class="form-label">{{ __('labels.opening_hours') }}</label>
-                                                <input type="text" class="form-control" name="timing"
-                                                    placeholder="e.g. Mon-Sun 9am-11pm"
-                                                    value="{{ old('timing', $store->timing ?? '') }}" />
+                                             <!-- <div class="mb-3">
+                                                <label
+                                                    class="form-label required">{{ __('labels.store_phone') ?? __('labels.contact_number') ?? 'Store Phone' }}</label>
+                                                <input type="tel" class="form-control"
+                                                    name="contact_number" id="mobile"
+                                                    placeholder="{{ __('labels.enter_mobile_number') }}"
+                                                    value="{{ old('contact_number', $store->contact_number ?? '') }}" required />
+                                                @error('contact_number')
+                                                    <div class="text-danger mt-2">{{ $message }}</div>
+                                                @enderror
+                                            </div> -->
+
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label class="form-label">{{ __('labels.latitude') }}</label>
+                                                        <input type="text" class="form-control" name="latitude"
+                                                            id="latitude"
+                                                            placeholder="{{ __('labels.enter_latitude') }}"
+                                                            value="{{ old('latitude', $store->latitude ?? '') }}" />
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label class="form-label">{{ __('labels.longitude') }}</label>
+                                                        <input type="text" class="form-control" name="longitude"
+                                                            id="longitude"
+                                                            placeholder="{{ __('labels.enter_longitude') }}"
+                                                            value="{{ old('longitude', $store->longitude ?? '') }}" />
+                                                    </div>
+                                                </div>
                                             </div>
 
-                                            <div class="mb-3">
+                                            <!-- Opening Hours Field & Weekly Schedule Builder -->
+                                            <div class="mb-4">
+                                                <label class="form-label fw-bold" style="color: #0f172a; font-size: 15px;">{{ __('labels.opening_hours') }}</label>
+                                                <small class="text-muted d-block mb-2">Select operating hours below to customize store schedule:</small>
+                                                
+                                                <div class="card border p-3 shadow-sm" style="background-color: #ffffff; border-color: #cbd5e1 !important;">
+                                                    <div class="table-responsive">
+                                                        <table class="table table-sm table-hover align-middle mb-0">
+                                                            <thead>
+                                                                <tr style="background-color: #f1f5f9; border-bottom: 2px solid #cbd5e1;">
+                                                                    <th style="width: 140px; color: #1e293b; font-weight: 700; text-transform: uppercase; font-size: 12px; padding: 10px;">DAY</th>
+                                                                    <th style="width: 110px; color: #1e293b; font-weight: 700; text-transform: uppercase; font-size: 12px; padding: 10px;">STATUS</th>
+                                                                    <th style="color: #1e293b; font-weight: 700; text-transform: uppercase; font-size: 12px; padding: 10px;">OPENING TIME</th>
+                                                                    <th style="color: #1e293b; font-weight: 700; text-transform: uppercase; font-size: 12px; padding: 10px;">CLOSING TIME</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody id="schedule-table-body">
+                                                                @php
+                                                                    $daysMap = [
+                                                                        'monday'    => 'Monday',
+                                                                        'tuesday'   => 'Tuesday',
+                                                                        'wednesday' => 'Wednesday',
+                                                                        'thursday'  => 'Thursday',
+                                                                        'friday'    => 'Friday',
+                                                                        'saturday'  => 'Saturday',
+                                                                        'sunday'    => 'Sunday'
+                                                                    ];
+                                                                    $savedTiming = old('timing', $store->timing ?? []);
+                                                                    
+                                                                    $timingMap = [];
+                                                                    if (is_array($savedTiming)) {
+                                                                        foreach ($savedTiming as $key => $item) {
+                                                                            if (is_array($item)) {
+                                                                                $dayName = strtolower($item['day'] ?? (is_string($key) ? $key : ''));
+                                                                                $timingMap[$dayName] = $item;
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                @endphp
+                                                                @foreach ($daysMap as $dayKey => $dayLabel)
+                                                                    @php
+                                                                        $dayConfig = $timingMap[$dayKey] ?? [];
+                                                                        $isClosed = isset($dayConfig['closed']) ? (bool)$dayConfig['closed'] : (isset($dayConfig['status']) && $dayConfig['status'] === 'closed');
+                                                                        $isOpen = !$isClosed;
+                                                                        $openTime = $dayConfig['open'] ?? ($dayConfig['open_time'] ?? '08:00');
+                                                                        $closeTime = $dayConfig['close'] ?? ($dayConfig['close_time'] ?? '19:00');
+                                                                        $index = $loop->index;
+                                                                    @endphp
+                                                                    <tr>
+                                                                        <td style="padding: 10px; border-bottom: 1px solid #f1f5f9;">
+                                                                            <span style="color: #0f172a !important; font-weight: 700 !important; font-size: 14px; display: inline-block;">{{ $dayLabel }}</span>
+                                                                            <input type="hidden" name="timing[{{ $index }}][day]" value="{{ $dayKey }}">
+                                                                        </td>
+                                                                        <td style="padding: 10px; border-bottom: 1px solid #f1f5f9;">
+                                                                            <div class="form-check form-switch mb-0">
+                                                                                <input type="hidden" name="timing[{{ $index }}][closed]" id="closed_input_{{ $dayKey }}" value="1" {{ $isOpen ? 'disabled' : '' }}>
+                                                                                <input class="form-check-input schedule-day-toggle" type="checkbox" id="day_toggle_{{ $index }}" data-day-key="{{ $dayKey }}" data-index="{{ $index }}" {{ $isOpen ? 'checked' : '' }}>
+                                                                                <label class="form-check-label small day-toggle-label" style="color: #0f172a; font-weight: 600;" for="day_toggle_{{ $index }}">{{ $isOpen ? 'Open' : 'Closed' }}</label>
+                                                                            </div>
+                                                                        </td>
+                                                                        <td style="padding: 10px; border-bottom: 1px solid #f1f5f9;">
+                                                                            <input type="time" class="form-control form-control-sm schedule-time-start" name="timing[{{ $index }}][open]" id="open_input_{{ $dayKey }}" data-day-key="{{ $dayKey }}" value="{{ $openTime }}" {{ $isOpen ? '' : 'disabled' }}>
+                                                                        </td>
+                                                                        <td style="padding: 10px; border-bottom: 1px solid #f1f5f9;">
+                                                                            <input type="time" class="form-control form-control-sm schedule-time-end" name="timing[{{ $index }}][close]" id="close_input_{{ $dayKey }}" data-day-key="{{ $dayKey }}" value="{{ $closeTime }}" {{ $isOpen ? '' : 'disabled' }}>
+                                                                        </td>
+                                                                    </tr>
+                                                                @endforeach
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="mb-4">
                                                 <label
-                                                    class="form-label required">{{ __('labels.shipping_method') }}</label>
-                                                <div>
-                                                    <label class="form-check form-check-inline">
-                                                        <input class="form-check-input" type="radio"
+                                                    class="form-label required fw-bold" style="color: #0f172a; font-size: 15px;">{{ __('labels.shipping_method') }}</label>
+                                                <div class="p-3 border rounded bg-light-lt">
+                                                    <label class="form-check form-check-inline mb-2 me-4">
+                                                        <input class="form-check-input shipping-method-radio" type="radio"
                                                             name="shipping_method" value="delivery"
                                                             {{ old('shipping_method', $store->shipping_method ?? 'delivery') === 'delivery' ? 'checked' : '' }}>
-                                                        <span class="form-check-label">{{ __('labels.delivery') }}</span>
+                                                        <span class="form-check-label fw-semibold" style="color: #0f172a;">{{ __('labels.delivery') }} (Home Delivery)</span>
                                                     </label>
-                                                    <label class="form-check form-check-inline">
-                                                        <input class="form-check-input" type="radio"
+                                                    <label class="form-check form-check-inline mb-2 me-4">
+                                                        <input class="form-check-input shipping-method-radio" type="radio"
                                                             name="shipping_method" value="pickup"
                                                             {{ old('shipping_method', $store->shipping_method ?? 'delivery') === 'pickup' ? 'checked' : '' }}>
-                                                        <span class="form-check-label">{{ __('labels.pickup') }}</span>
+                                                        <span class="form-check-label fw-semibold" style="color: #0f172a;">{{ __('labels.pickup') }} (In-store Collection Only)</span>
                                                     </label>
 
-                                                    <label class="form-check form-check-inline">
+                                                    <label class="form-check form-check-inline mb-2">
                                                         <input class="form-check-input shipping-method-radio"
                                                             type="radio" name="shipping_method" value="both"
                                                             {{ old('shipping_method', $store->shipping_method ?? 'both') === 'both' ? 'checked' : '' }}>
-                                                        <span class="form-check-label">
-                                                            {{ __('labels.both') ?? 'Both' }}</span>
+                                                        <span class="form-check-label fw-semibold" style="color: #0f172a;">
+                                                            {{ __('labels.both') ?? 'Both' }} (Delivery & Collection)</span>
                                                     </label>
                                                 </div>
                                             </div>
 
                                             <div id="delivery-fields-container"
-                                                style="display: {{ old('shipping_method', $store->shipping_method ?? 'delivery') === 'delivery' ? 'block' : 'none' }};">
-                                                <!-- Delivery Radius -->
-                                                <div class="mb-3">
+                                                style="display: {{ in_array(old('shipping_method', $store->shipping_method ?? 'delivery'), ['delivery', 'both']) ? 'block' : 'none' }};">
+                                                
+                                                <!-- Maximum Delivery Radius with Presets -->
+                                                <div class="mb-4 p-3 border rounded shadow-sm" style="background-color: #ffffff; border-color: #cbd5e1 !important;">
                                                     <label
-                                                        class="form-label required">{{ __('labels.delivery_radius_km') }}</label>
-                                                    <input type="number" step="any" min="0"
-                                                        class="form-control" name="delivery_radius"
-                                                        placeholder="{{ __('labels.enter_delivery_radius') }}"
-                                                        value="{{ old('delivery_radius', $store->delivery_radius ?? '') }}" />
+                                                        class="form-label required fw-bold" style="color: #0f172a;">{{ __('labels.delivery_radius_km') }}</label>
+                                                    <div class="mb-2">
+                                                        <span class="text-muted small me-2">Quick Select Radius:</span>
+                                                        <div class="btn-group btn-group-sm" role="group" id="radius-preset-group">
+                                                            <button type="button" class="btn btn-outline-primary radius-preset-btn" data-radius="1">1 km</button>
+                                                            <button type="button" class="btn btn-outline-primary radius-preset-btn" data-radius="3">3 km</button>
+                                                            <button type="button" class="btn btn-outline-primary radius-preset-btn" data-radius="5">5 km</button>
+                                                            <button type="button" class="btn btn-outline-primary radius-preset-btn" data-radius="10">10 km</button>
+                                                            <button type="button" class="btn btn-outline-secondary radius-preset-btn active" data-radius="custom">Customized</button>
+                                                        </div>
+                                                    </div>
+                                                    <div class="input-group">
+                                                        <input type="number" step="any" min="0"
+                                                            class="form-control" name="delivery_radius" id="delivery_radius_input"
+                                                            placeholder="{{ __('labels.enter_delivery_radius') }}"
+                                                            value="{{ old('delivery_radius', $store->delivery_radius ?? '') }}" />
+                                                        <span class="input-group-text fw-bold">KM</span>
+                                                    </div>
                                                     @error('delivery_radius')
                                                         <div class="text-danger mt-2">{{ $message }}</div>
                                                     @enderror
                                                 </div>
 
+                                                <!-- Available Days Section -->
+                                                <div class="mb-4 p-3 border rounded shadow-sm" style="background-color: #ffffff; border-color: #cbd5e1 !important;">
+                                                    <label class="form-label required fw-bold" style="color: #0f172a;">Available Days</label>
+                                                    <p class="text-muted small mb-2">Click to toggle the days your store is available / operates:</p>
+                                                    
+                                                    @php
+                                                        $savedAvailableDays = old('available_days', $store->available_days ?? ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']);
+                                                        $savedAvailableDays = array_map('strtolower', (array)$savedAvailableDays);
+                                                    @endphp
+                                                    <div class="d-flex flex-wrap gap-2" id="delivery-days-selector">
+                                                        @foreach ($daysMap as $dayKey => $dayLabel)
+                                                            @php
+                                                                $isDaySelected = in_array($dayKey, $savedAvailableDays);
+                                                            @endphp
+                                                            <div class="form-check form-check-inline delivery-day-badge p-0 me-1 mb-1">
+                                                                <input class="form-check-input d-none delivery-day-cb" type="checkbox" 
+                                                                    name="available_days[]" id="del_day_{{ $dayKey }}" 
+                                                                    value="{{ $dayKey }}" {{ $isDaySelected ? 'checked' : '' }}>
+                                                                <label class="btn {{ $isDaySelected ? 'btn-primary' : 'btn-outline-secondary' }} btn-sm px-3 py-2 rounded-pill delivery-day-label" 
+                                                                    for="del_day_{{ $dayKey }}" style="cursor: pointer; font-weight: 600;">
+                                                                    <i class="ti ti-check me-1 day-check-icon" style="display: {{ $isDaySelected ? 'inline-block' : 'none' }};"></i>
+                                                                    {{ $dayLabel }}
+                                                                </label>
+                                                            </div>
+                                                        @endforeach
+                                                    </div>
+                                                </div>
+
+                                                <!-- Time Slots Section -->
+                                                <div class="mb-4 p-3 border rounded shadow-sm" style="background-color: #ffffff; border-color: #cbd5e1 !important;">
+                                                    <label class="form-label required fw-bold" style="color: #0f172a;">Time Slots</label>
+                                                    <p class="text-muted small mb-2">Select active time slots or add custom slots for store orders:</p>
+                                                    
+                                                    @php
+                                                        $savedTimeSlots = old('time_slots', $store->time_slots ?? [
+                                                            ['start' => '12:00', 'end' => '14:00'],
+                                                            ['start' => '18:00', 'end' => '20:00']
+                                                        ]);
+                                                        
+                                                        $normalizedSlots = [];
+                                                        foreach ((array)$savedTimeSlots as $slot) {
+                                                            if (is_array($slot) && isset($slot['start'], $slot['end'])) {
+                                                                $normalizedSlots[] = ['start' => (string)$slot['start'], 'end' => (string)$slot['end']];
+                                                            } elseif (is_string($slot) && str_contains($slot, '-')) {
+                                                                [$s, $e] = explode('-', $slot, 2);
+                                                                $normalizedSlots[] = ['start' => trim($s), 'end' => trim($e)];
+                                                            }
+                                                        }
+                                                        if (empty($normalizedSlots)) {
+                                                            $normalizedSlots = [
+                                                                ['start' => '12:00', 'end' => '14:00'],
+                                                                ['start' => '18:00', 'end' => '20:00']
+                                                            ];
+                                                        }
+                                                    @endphp
+                                                    
+                                                    <div class="d-flex flex-wrap gap-2 mb-3" id="delivery-slots-wrapper">
+                                                        @foreach ($normalizedSlots as $index => $slot)
+                                                            <div class="form-check form-check-inline slot-pill-item p-0 me-1 mb-1" id="slot_item_{{ $index }}">
+                                                                <input type="hidden" name="time_slots[{{ $index }}][start]" class="slot-start-val" value="{{ $slot['start'] }}">
+                                                                <input type="hidden" name="time_slots[{{ $index }}][end]" class="slot-end-val" value="{{ $slot['end'] }}">
+                                                                <input class="form-check-input d-none slot-cb" type="checkbox" 
+                                                                    id="del_slot_{{ $index }}" 
+                                                                    checked data-index="{{ $index }}">
+                                                                <label class="btn btn-success btn-sm px-3 py-2 rounded-pill slot-label" 
+                                                                    for="del_slot_{{ $index }}" style="cursor: pointer; font-weight: 600;">
+                                                                    <i class="ti ti-clock me-1"></i>
+                                                                    <span class="slot-text">{{ $slot['start'] }} - {{ $slot['end'] }}</span>
+                                                                </label>
+                                                            </div>
+                                                        @endforeach
+                                                    </div>
+
+                                                    <div class="card p-3 bg-light-lt border-0 rounded" style="max-width: 480px;">
+                                                        <label class="form-label small fw-bold mb-2" style="color: #334155;">Add Custom Time Slot:</label>
+                                                        <div class="row g-2 align-items-center">
+                                                            <div class="col-5">
+                                                                <input type="time" class="form-control form-control-sm" id="new-slot-start" value="10:00">
+                                                            </div>
+                                                            <div class="col-2 text-center fw-bold" style="color: #64748b;">to</div>
+                                                            <div class="col-5">
+                                                                <input type="time" class="form-control form-control-sm" id="new-slot-end" value="12:00">
+                                                            </div>
+                                                            <div class="col-12 mt-2">
+                                                                <button type="button" class="btn btn-sm btn-outline-success w-100 fw-bold" id="btn-add-slot">
+                                                                    <i class="ti ti-plus me-1"></i> Add Custom Time Slot
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
                                                 <!-- Minimum Order Preparation Time (minutes) -->
-                                                <div class="mb-3">
+                                                <div class="mb-4 p-3 border rounded shadow-sm" style="background-color: #ffffff; border-color: #cbd5e1 !important;">
                                                     <label
-                                                        class="form-label">{{ __('labels.order_prep_time') ?? 'Minimum Order Preparation Time (minutes)' }}</label>
-                                                    <input type="number" min="0" class="form-control"
-                                                        name="order_preparation_time" placeholder="e.g. 15"
-                                                        value="{{ old('order_preparation_time', $store->order_preparation_time ?? 15) }}" />
+                                                        class="form-label fw-bold" style="color: #0f172a;">{{ __('labels.order_prep_time') ?? 'Minimum Order Preparation Time' }}</label>
+                                                    <div class="input-group" style="max-width: 300px;">
+                                                        <input type="number" min="0" class="form-control"
+                                                            name="order_preparation_time" placeholder="e.g. 15"
+                                                            value="{{ old('order_preparation_time', $store->order_preparation_time ?? 15) }}" />
+                                                        <span class="input-group-text fw-bold">Minutes</span>
+                                                    </div>
                                                     @error('order_preparation_time')
                                                         <div class="text-danger mt-2">{{ $message }}</div>
                                                     @enderror
@@ -247,18 +456,21 @@
                                                 <!-- Shipping Cost Type (dropdown) -->
                                                 <div class="mb-3">
                                                     <label
-                                                        class="form-label required">{{ __('labels.shipping_cost_type') }}</label>
+                                                        class="form-label required fw-bold" style="color: #0f172a;">{{ __('labels.shipping_cost_type') }}</label>
                                                     <select class="form-select" name="shipping_cost_type"
                                                         id="shipping_cost_type">
                                                         <option value="fixed"
                                                             {{ old('shipping_cost_type', $store->shipping_cost_type ?? 'fixed') === 'fixed' ? 'selected' : '' }}>
-                                                            {{ __('labels.fixed_cost') }}</option>
+                                                            {{ __('labels.fixed_cost') }} (Fixed Price e.g. €3.90)</option>
                                                         <option value="radius_based"
                                                             {{ old('shipping_cost_type', $store->shipping_cost_type ?? '') === 'radius_based' ? 'selected' : '' }}>
-                                                            {{ __('labels.radius_based_cost') }}</option>
+                                                            {{ __('labels.radius_based_cost') }} (Variable Price based on distance)</option>
                                                         <option value="free_over_amount"
                                                             {{ old('shipping_cost_type', $store->shipping_cost_type ?? '') === 'free_over_amount' ? 'selected' : '' }}>
-                                                            {{ __('labels.free_over_amount_cost') }}</option>
+                                                            {{ __('labels.free_over_amount_cost') }} (Free Over Minimum Amount)</option>
+                                                        <option value="free"
+                                                            {{ old('shipping_cost_type', $store->shipping_cost_type ?? '') === 'free' ? 'selected' : '' }}>
+                                                            Free Delivery</option>
                                                     </select>
                                                     @error('shipping_cost_type')
                                                         <div class="text-danger mt-2">{{ $message }}</div>
@@ -270,7 +482,7 @@
                                                     id="fixed-delivery-charge-group"
                                                     style="display: {{ old('shipping_cost_type', $store->shipping_cost_type ?? 'fixed') === 'fixed' ? 'block' : 'none' }};">
                                                     <label
-                                                        class="form-label required">{{ __('labels.fixed_delivery_charge') }}</label>
+                                                        class="form-label required fw-bold">{{ __('labels.fixed_delivery_charge') }}</label>
                                                     <input type="number" step="any" min="0"
                                                         class="form-control" name="fixed_delivery_charge"
                                                         placeholder="{{ __('labels.enter_charge') }}"
@@ -601,32 +813,17 @@
     <script src="{{ hyperAsset('assets/js/stores.js') }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // 1. Shipping Method Toggle
             const shippingMethodRadios = document.querySelectorAll('input[name="shipping_method"]');
             const deliveryFieldsContainer = document.getElementById('delivery-fields-container');
-            const shippingCostTypeSelect = document.getElementById('shipping_cost_type');
-            const costInputGroups = document.querySelectorAll('.shipping-cost-input-group');
 
             function toggleDeliveryFields() {
                 const selectedRadio = document.querySelector('input[name="shipping_method"]:checked');
                 const selectedMethod = selectedRadio ? selectedRadio.value : 'delivery';
-                if (selectedMethod === 'delivery') {
-                    deliveryFieldsContainer.style.display = 'block';
+                if (selectedMethod === 'pickup') {
+                    if (deliveryFieldsContainer) deliveryFieldsContainer.style.display = 'none';
                 } else {
-                    deliveryFieldsContainer.style.display = 'none';
-                }
-            }
-
-            function toggleCostTypeFields() {
-                const selectedType = shippingCostTypeSelect.value;
-                costInputGroups.forEach(group => {
-                    group.style.display = 'none';
-                });
-                if (selectedType === 'fixed') {
-                    document.getElementById('fixed-delivery-charge-group').style.display = 'block';
-                } else if (selectedType === 'radius_based') {
-                    document.getElementById('per-km-charge-group').style.display = 'block';
-                } else if (selectedType === 'free_over_amount') {
-                    document.getElementById('minimum-order-amount-group').style.display = 'block';
+                    if (deliveryFieldsContainer) deliveryFieldsContainer.style.display = 'block';
                 }
             }
 
@@ -634,8 +831,199 @@
                 radio.addEventListener('change', toggleDeliveryFields);
             });
 
+            // 2. Shipping Cost Type Toggle
+            const shippingCostTypeSelect = document.getElementById('shipping_cost_type');
+            const costInputGroups = document.querySelectorAll('.shipping-cost-input-group');
+
+            function toggleCostTypeFields() {
+                if (!shippingCostTypeSelect) return;
+                const selectedType = shippingCostTypeSelect.value;
+                costInputGroups.forEach(group => {
+                    group.style.display = 'none';
+                });
+                if (selectedType === 'fixed') {
+                    const el = document.getElementById('fixed-delivery-charge-group');
+                    if (el) el.style.display = 'block';
+                } else if (selectedType === 'radius_based') {
+                    const el = document.getElementById('per-km-charge-group');
+                    if (el) el.style.display = 'block';
+                } else if (selectedType === 'free_over_amount') {
+                    const el = document.getElementById('minimum-order-amount-group');
+                    if (el) el.style.display = 'block';
+                } else if (selectedType === 'free') {
+                    const el = document.getElementById('free-delivery-group');
+                    if (el) el.style.display = 'block';
+                }
+            }
+
             if (shippingCostTypeSelect) {
                 shippingCostTypeSelect.addEventListener('change', toggleCostTypeFields);
+            }
+
+            // 3. Delivery Radius Quick Preset Buttons
+            const radiusButtons = document.querySelectorAll('.radius-preset-btn');
+            const deliveryRadiusInput = document.getElementById('delivery_radius_input');
+
+            radiusButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    radiusButtons.forEach(b => {
+                        b.classList.remove('btn-primary', 'active');
+                        b.classList.add('btn-outline-primary');
+                    });
+                    this.classList.remove('btn-outline-primary', 'btn-outline-secondary');
+                    this.classList.add('btn-primary', 'active');
+
+                    const radiusVal = this.getAttribute('data-radius');
+                    if (radiusVal !== 'custom') {
+                        if (deliveryRadiusInput) deliveryRadiusInput.value = radiusVal;
+                    } else {
+                        if (deliveryRadiusInput) {
+                            deliveryRadiusInput.value = '';
+                            deliveryRadiusInput.focus();
+                        }
+                    }
+                });
+            });
+
+            // 4. Weekly Opening Hours Table Builder
+            const scheduleToggles = document.querySelectorAll('.schedule-day-toggle');
+
+            function updateTimingToggle() {
+                scheduleToggles.forEach(toggle => {
+                    const dayKey = toggle.getAttribute('data-day-key');
+                    const closedInput = document.getElementById(`closed_input_${dayKey}`);
+                    const openInput = document.getElementById(`open_input_${dayKey}`);
+                    const closeInput = document.getElementById(`close_input_${dayKey}`);
+                    const label = toggle.nextElementSibling;
+
+                    if (toggle.checked) {
+                        if (closedInput) closedInput.disabled = true;
+                        if (label) label.textContent = 'Open';
+                        if (openInput) openInput.disabled = false;
+                        if (closeInput) closeInput.disabled = false;
+                    } else {
+                        if (closedInput) closedInput.disabled = false;
+                        if (label) label.textContent = 'Closed';
+                        if (openInput) openInput.disabled = true;
+                        if (closeInput) closeInput.disabled = true;
+                    }
+                });
+            }
+
+            scheduleToggles.forEach(toggle => {
+                toggle.addEventListener('change', updateTimingToggle);
+            });
+
+            // 5. Available Days Pill Toggle Handler
+            const deliveryDayCbs = document.querySelectorAll('.delivery-day-cb');
+            deliveryDayCbs.forEach(cb => {
+                cb.addEventListener('change', function() {
+                    const label = this.nextElementSibling;
+                    const icon = label.querySelector('.day-check-icon');
+                    if (this.checked) {
+                        label.classList.remove('btn-outline-secondary');
+                        label.classList.add('btn-primary');
+                        if (icon) icon.style.display = 'inline-block';
+                    } else {
+                        label.classList.remove('btn-primary');
+                        label.classList.add('btn-outline-secondary');
+                        if (icon) icon.style.display = 'none';
+                    }
+                });
+            });
+
+            // 6. Time Slots Pill Toggle & Custom Slot Addition Handler
+            const slotCbs = document.querySelectorAll('.slot-cb');
+            slotCbs.forEach(cb => {
+                cb.addEventListener('change', function() {
+                    const itemContainer = this.closest('.slot-pill-item');
+                    const startInput = itemContainer ? itemContainer.querySelector('.slot-start-val') : null;
+                    const endInput = itemContainer ? itemContainer.querySelector('.slot-end-val') : null;
+                    const label = this.nextElementSibling;
+                    
+                    if (this.checked) {
+                        if (startInput) startInput.disabled = false;
+                        if (endInput) endInput.disabled = false;
+                        label.classList.remove('btn-outline-secondary');
+                        label.classList.add('btn-success');
+                    } else {
+                        if (startInput) startInput.disabled = true;
+                        if (endInput) endInput.disabled = true;
+                        label.classList.remove('btn-success');
+                        label.classList.add('btn-outline-secondary');
+                    }
+                });
+            });
+
+            const btnAddSlot = document.getElementById('btn-add-slot');
+            if (btnAddSlot) {
+                btnAddSlot.addEventListener('click', function() {
+                    const startVal = document.getElementById('new-slot-start').value;
+                    const endVal = document.getElementById('new-slot-end').value;
+                    if (!startVal || !endVal) return;
+
+                    const wrapper = document.getElementById('delivery-slots-wrapper');
+                    if (!wrapper) return;
+
+                    // Check if already exists
+                    let exists = false;
+                    wrapper.querySelectorAll('.slot-pill-item').forEach(item => {
+                        const s = item.querySelector('.slot-start-val')?.value;
+                        const e = item.querySelector('.slot-end-val')?.value;
+                        if (s === startVal && e === endVal) {
+                            exists = true;
+                            const cb = item.querySelector('.slot-cb');
+                            const startInput = item.querySelector('.slot-start-val');
+                            const endInput = item.querySelector('.slot-end-val');
+                            if (cb) cb.checked = true;
+                            if (startInput) startInput.disabled = false;
+                            if (endInput) endInput.disabled = false;
+                            const label = item.querySelector('.slot-label');
+                            if (label) {
+                                label.classList.remove('btn-outline-secondary');
+                                label.classList.add('btn-success');
+                            }
+                        }
+                    });
+                    if (exists) return;
+
+                    const newIndex = Date.now();
+                    const itemHtml = `
+                        <div class="form-check form-check-inline slot-pill-item p-0 me-1 mb-1" id="slot_item_${newIndex}">
+                            <input type="hidden" name="time_slots[${newIndex}][start]" class="slot-start-val" value="${startVal}">
+                            <input type="hidden" name="time_slots[${newIndex}][end]" class="slot-end-val" value="${endVal}">
+                            <input class="form-check-input d-none slot-cb" type="checkbox" 
+                                id="del_slot_${newIndex}" checked data-index="${newIndex}">
+                            <label class="btn btn-success btn-sm px-3 py-2 rounded-pill slot-label" 
+                                for="del_slot_${newIndex}" style="cursor: pointer; font-weight: 600;">
+                                <i class="ti ti-clock me-1"></i>
+                                <span class="slot-text">${startVal} - ${endVal}</span>
+                            </label>
+                        </div>
+                    `;
+                    wrapper.insertAdjacentHTML('beforeend', itemHtml);
+
+                    const newCb = document.getElementById(`del_slot_${newIndex}`);
+                    if (newCb) {
+                        newCb.addEventListener('change', function() {
+                            const itemContainer = this.closest('.slot-pill-item');
+                            const startInput = itemContainer ? itemContainer.querySelector('.slot-start-val') : null;
+                            const endInput = itemContainer ? itemContainer.querySelector('.slot-end-val') : null;
+                            const label = this.nextElementSibling;
+                            if (this.checked) {
+                                if (startInput) startInput.disabled = false;
+                                if (endInput) endInput.disabled = false;
+                                label.classList.remove('btn-outline-secondary');
+                                label.classList.add('btn-success');
+                            } else {
+                                if (startInput) startInput.disabled = true;
+                                if (endInput) endInput.disabled = true;
+                                label.classList.remove('btn-success');
+                                label.classList.add('btn-outline-secondary');
+                            }
+                        });
+                    }
+                });
             }
 
             // Initialize state
@@ -643,42 +1031,4 @@
             toggleCostTypeFields();
         });
     </script>
-
-    <script>
-document.addEventListener('DOMContentLoaded', function () {
-    // 1. Toggle Delivery Container when Radio Selection Changes
-    const shippingRadios = document.querySelectorAll('input[name="shipping_method"]');
-    const deliveryContainer = document.getElementById('delivery-fields-container');
-    shippingRadios.forEach(radio => {
-        radio.addEventListener('change', function () {
-            if (this.value === 'pickup') {
-                deliveryContainer.style.display = 'none';
-            } else {
-                deliveryContainer.style.display = 'block';
-            }
-        });
-    });
-    // 2. Toggle Cost Groups when Shipping Cost Type Dropdown Changes
-    const costTypeSelect = document.getElementById('shipping_cost_type');
-    const fixedGroup = document.getElementById('fixed-delivery-charge-group');
-    const perKmGroup = document.getElementById('per-km-charge-group');
-    const minOrderGroup = document.getElementById('minimum-order-amount-group');
-    if (costTypeSelect) {
-        costTypeSelect.addEventListener('change', function () {
-            // Hide all cost groups first
-            fixedGroup.style.display = 'none';
-            perKmGroup.style.display = 'none';
-            minOrderGroup.style.display = 'none';
-            // Show selected group
-            if (this.value === 'fixed') {
-                fixedGroup.style.display = 'block';
-            } else if (this.value === 'radius_based') {
-                perKmGroup.style.display = 'block';
-            } else if (this.value === 'free_over_amount') {
-                minOrderGroup.style.display = 'block';
-            }
-        });
-    }
-});
-</script>
 @endpush

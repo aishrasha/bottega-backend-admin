@@ -57,9 +57,9 @@ class StoreResource extends JsonResource
             'zipcode' => $this->zipcode,
             'latitude' => $this->latitude,
             'longitude' => $this->longitude,
-            'distance' => $this->distance ?? 0,
-            'timing' => $this->timing ?? null,
-            'logo' => $this->store_logo,
+            'timing' => $this->timing ?? [],
+            'available_days' => $this->available_days ?? [],
+            'time_slots' => $this->time_slots ?? [],
             'banner' => $this->store_banner,
             // Conditionally include whether the user's location is within this store's delivery zones
             $this->mergeWhen(isset($this->user_latitude) && isset($this->user_longitude), [

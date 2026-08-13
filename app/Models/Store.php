@@ -42,6 +42,8 @@ class Store extends Model implements HasMedia
         'description',
         'short_description',
         'timing',
+        'available_days',
+        'time_slots',
         'address_proof',
         'voided_check',
         'tax_name',
@@ -79,6 +81,9 @@ class Store extends Model implements HasMedia
     ];
 
     protected $casts = [
+        'timing' => 'array',
+        'available_days' => 'array',
+        'time_slots' => 'array',
         'metadata' => 'array',
         'max_delivery_distance' => 'double',
         'domestic_shipping_charges' => 'decimal:2',

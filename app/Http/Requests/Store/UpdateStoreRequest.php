@@ -17,6 +17,68 @@ class UpdateStoreRequest extends FormRequest
     }
 
     /**
+     * Prepare the data for validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        // 1. Process timing array (opening hours)
+        if ($this->has('timing')) {
+            $timing = $this->input('timing');
+            if (is_array($timing)) {
+                $formattedTiming = [];
+                foreach ($timing as $key => $item) {
+                    if (!is_array($item)) continue;
+                    $dayName = strtolower($item['day'] ?? (is_string($key) ? $key : ''));
+                    $dayData = ['day' => $dayName];
+
+                    $isClosed = !empty($item['closed']) || (isset($item['status']) && $item['status'] === 'closed');
+                    if ($isClosed) {
+                        $dayData['closed'] = true;
+                    } else {
+                        $dayData['open'] = $item['open'] ?? ($item['open_time'] ?? '08:00');
+                        $dayData['close'] = $item['close'] ?? ($item['close_time'] ?? '19:00');
+                    }
+                    $formattedTiming[] = $dayData;
+                }
+                $this->merge(['timing' => $formattedTiming]);
+            }
+        }
+
+        // 2. Process available_days
+        if ($this->has('available_days')) {
+            $availableDays = $this->input('available_days');
+            if (is_array($availableDays)) {
+                $this->merge([
+                    'available_days' => array_values(array_map('strtolower', $availableDays))
+                ]);
+            }
+        }
+
+        // 3. Process time_slots
+        if ($this->has('time_slots')) {
+            $timeSlots = $this->input('time_slots');
+            if (is_array($timeSlots)) {
+                $formattedSlots = [];
+                foreach ($timeSlots as $slot) {
+                    if (is_array($slot) && isset($slot['start'], $slot['end'])) {
+                        $formattedSlots[] = [
+                            'start' => (string)$slot['start'],
+                            'end'   => (string)$slot['end'],
+                        ];
+                    } elseif (is_string($slot) && str_contains($slot, '-')) {
+                        [$start, $end] = explode('-', $slot, 2);
+                        $formattedSlots[] = [
+                            'start' => trim($start),
+                            'end'   => trim($end),
+                        ];
+                    }
+                }
+                $this->merge(['time_slots' => $formattedSlots]);
+            }
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
@@ -36,6 +98,9 @@ class UpdateStoreRequest extends FormRequest
             'zipcode' => 'nullable|string|max:20',
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
+            'timing' => 'nullable|array',
+            'available_days' => 'nullable|array',
+            'time_slots' => 'nullable|array',
             'store_logo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:1024',
             'store_banner' => 'sometimes|image|mimes:jpeg,png,jpg,webp|max:1024',
             'country' => 'nullable|string|max:100',
