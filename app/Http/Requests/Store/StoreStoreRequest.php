@@ -18,6 +18,90 @@ class StoreStoreRequest extends FormRequest
     }
 
     /**
+     * Prepare the data for validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        // 1. Process timing array (opening hours)
+        if ($this->has('timing')) {
+            $timing = $this->input('timing');
+            if (is_array($timing)) {
+                $allDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+                
+                $passedDaysMap = [];
+                foreach ($timing as $key => $item) {
+                    if (!is_array($item)) continue;
+                    $dayName = strtolower($item['day'] ?? (is_string($key) ? $key : ''));
+                    if ($dayName) {
+                        $passedDaysMap[$dayName] = $item;
+                    }
+                }
+
+                $formattedTiming = [];
+                foreach ($allDays as $dayKey) {
+                    if (isset($passedDaysMap[$dayKey])) {
+                        $item = $passedDaysMap[$dayKey];
+                        $isClosed = !empty($item['closed']) || (isset($item['status']) && $item['status'] === 'closed');
+                        if ($isClosed) {
+                            $formattedTiming[] = [
+                                'day' => $dayKey,
+                                'closed' => true,
+                            ];
+                        } else {
+                            $formattedTiming[] = [
+                                'day' => $dayKey,
+                                'open' => $item['open'] ?? ($item['open_time'] ?? '08:00'),
+                                'close' => $item['close'] ?? ($item['close_time'] ?? '19:00'),
+                            ];
+                        }
+                    } else {
+                        // Any day not passed in request is automatically marked as closed
+                        $formattedTiming[] = [
+                            'day' => $dayKey,
+                            'closed' => true,
+                        ];
+                    }
+                }
+
+                $this->merge(['timing' => $formattedTiming]);
+            }
+        }
+
+        // 2. Process available_days
+        if ($this->has('available_days')) {
+            $availableDays = $this->input('available_days');
+            if (is_array($availableDays)) {
+                $this->merge([
+                    'available_days' => array_values(array_map('strtolower', $availableDays))
+                ]);
+            }
+        }
+
+        // 3. Process time_slots
+        if ($this->has('time_slots')) {
+            $timeSlots = $this->input('time_slots');
+            if (is_array($timeSlots)) {
+                $formattedSlots = [];
+                foreach ($timeSlots as $slot) {
+                    if (is_array($slot) && isset($slot['start'], $slot['end'])) {
+                        $formattedSlots[] = [
+                            'start' => (string)$slot['start'],
+                            'end'   => (string)$slot['end'],
+                        ];
+                    } elseif (is_string($slot) && str_contains($slot, '-')) {
+                        [$start, $end] = explode('-', $slot, 2);
+                        $formattedSlots[] = [
+                            'start' => trim($start),
+                            'end'   => trim($end),
+                        ];
+                    }
+                }
+                $this->merge(['time_slots' => $formattedSlots]);
+            }
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array|string>
@@ -36,7 +120,9 @@ class StoreStoreRequest extends FormRequest
             'zipcode' => 'required|string|max:20',
             'latitude' => 'required|numeric|between:-90,90',
             'longitude' => 'required|numeric|between:-180,180',
-            'timing' => 'required',
+            'timing' => 'nullable|array',
+            'available_days' => 'nullable|array',
+            'time_slots' => 'nullable|array',
             'store_logo' => 'required|image|mimes:jpeg,png,jpg,webp|max:1024',
             'category_id'         => 'required|integer',
             'description'          => 'nullable|string|max:150',
