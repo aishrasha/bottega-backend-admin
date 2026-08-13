@@ -21,6 +21,17 @@ class UpdateStoreRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        // Nullify delivery-specific fields if pickup is selected
+        if ($this->input('shipping_method') === 'pickup') {
+            $this->merge([
+                'delivery_radius' => null,
+                'shipping_cost_type' => null,
+                'fixed_delivery_charge' => null,
+                'per_km_charge' => null,
+                'minimum_order_amount' => null,
+            ]);
+        }
+
         // 1. Process timing array (opening hours)
         if ($this->has('timing')) {
             $timing = $this->input('timing');
@@ -126,8 +137,9 @@ class UpdateStoreRequest extends FormRequest
             'store_logo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:1024',
             'store_banner' => 'sometimes|image|mimes:jpeg,png,jpg,webp|max:1024',
             'country' => 'nullable|string|max:100',
-            'tax_name' => 'nullable|string|max:255',
             'tax_number' => 'nullable|string|max:50',
+            'iban_number' => 'nullable|string|max:50',
+            'stripe_number' => 'nullable|string|max:255',
             'bank_name' => 'nullable|string|max:255',
             'bank_branch_code' => 'nullable|string|max:50',
             'account_holder_name' => 'nullable|string|max:255',
@@ -137,7 +149,7 @@ class UpdateStoreRequest extends FormRequest
             'shipping_method' => 'nullable|string|in:delivery,pickup,both',
             'delivery_radius' => 'required_if:shipping_method,delivery,both|nullable|numeric|min:0',
             'order_preparation_time' => 'nullable|integer|min:0',
-            'shipping_cost_type' => 'required_if:shipping_method,delivery,both|nullable|string|in:fixed,radius_based,free_over_amount',
+            'shipping_cost_type' => 'required_if:shipping_method,delivery,both|nullable|string|in:fixed,radius_based,free_over_amount,free',
             'fixed_delivery_charge' => 'required_if:shipping_cost_type,fixed|nullable|numeric|min:0',
             'per_km_charge' => 'required_if:shipping_cost_type,radius_based|nullable|numeric|min:0',
             'minimum_order_amount' => 'required_if:shipping_cost_type,free_over_amount|nullable|numeric|min:0',

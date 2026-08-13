@@ -303,4 +303,5 @@ return [
     'enter_charge_per_km' => 'Entrez les frais par KM',
     'minimum_order_amount' => 'Montant minimum de commande',
     'enter_minimum_amount' => 'Entrez le montant minimum',
+    'select_shipping_cost_type' => 'Sélectionner le type de frais de livraison',
 ];

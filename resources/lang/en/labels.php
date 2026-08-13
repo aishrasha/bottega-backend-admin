@@ -2159,4 +2159,5 @@ return [
     'both'                   => 'Both (Pickup & Delivery)',
     'order_prep_time'        => 'Minimum Order Preparation Time (minutes)',
     'free_delivery'          => 'Free delivery',
+    'select_shipping_cost_type' => 'Select Shipping Cost Type',
 ];
