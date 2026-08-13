@@ -26,21 +26,43 @@ class StoreStoreRequest extends FormRequest
         if ($this->has('timing')) {
             $timing = $this->input('timing');
             if (is_array($timing)) {
-                $formattedTiming = [];
+                $allDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+                
+                $passedDaysMap = [];
                 foreach ($timing as $key => $item) {
                     if (!is_array($item)) continue;
                     $dayName = strtolower($item['day'] ?? (is_string($key) ? $key : ''));
-                    $dayData = ['day' => $dayName];
-
-                    $isClosed = !empty($item['closed']) || (isset($item['status']) && $item['status'] === 'closed');
-                    if ($isClosed) {
-                        $dayData['closed'] = true;
-                    } else {
-                        $dayData['open'] = $item['open'] ?? ($item['open_time'] ?? '08:00');
-                        $dayData['close'] = $item['close'] ?? ($item['close_time'] ?? '19:00');
+                    if ($dayName) {
+                        $passedDaysMap[$dayName] = $item;
                     }
-                    $formattedTiming[] = $dayData;
                 }
+
+                $formattedTiming = [];
+                foreach ($allDays as $dayKey) {
+                    if (isset($passedDaysMap[$dayKey])) {
+                        $item = $passedDaysMap[$dayKey];
+                        $isClosed = !empty($item['closed']) || (isset($item['status']) && $item['status'] === 'closed');
+                        if ($isClosed) {
+                            $formattedTiming[] = [
+                                'day' => $dayKey,
+                                'closed' => true,
+                            ];
+                        } else {
+                            $formattedTiming[] = [
+                                'day' => $dayKey,
+                                'open' => $item['open'] ?? ($item['open_time'] ?? '08:00'),
+                                'close' => $item['close'] ?? ($item['close_time'] ?? '19:00'),
+                            ];
+                        }
+                    } else {
+                        // Any day not passed in request is automatically marked as closed
+                        $formattedTiming[] = [
+                            'day' => $dayKey,
+                            'closed' => true,
+                        ];
+                    }
+                }
+
                 $this->merge(['timing' => $formattedTiming]);
             }
         }
