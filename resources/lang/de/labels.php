@@ -303,4 +303,5 @@ return [
     'enter_charge_per_km' => 'Gebühr pro KM eingeben',
     'minimum_order_amount' => 'Mindestbestellwert',
     'enter_minimum_amount' => 'Mindestbestellwert eingeben',
+    'select_shipping_cost_type' => 'Versandkostenart auswählen',
 ];

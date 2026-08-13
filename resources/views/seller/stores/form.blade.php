@@ -459,8 +459,9 @@
                                                         class="form-label required fw-bold" style="color: #0f172a;">{{ __('labels.shipping_cost_type') }}</label>
                                                     <select class="form-select" name="shipping_cost_type"
                                                         id="shipping_cost_type">
+                                                        <option value="">{{ __('labels.select_shipping_cost_type') }}</option>
                                                         <option value="fixed"
-                                                            {{ old('shipping_cost_type', $store->shipping_cost_type ?? 'fixed') === 'fixed' ? 'selected' : '' }}>
+                                                            {{ old('shipping_cost_type', $store->shipping_cost_type ?? '') === 'fixed' ? 'selected' : '' }}>
                                                             {{ __('labels.fixed_cost') }} (Fixed Price e.g. €3.90)</option>
                                                         <option value="radius_based"
                                                             {{ old('shipping_cost_type', $store->shipping_cost_type ?? '') === 'radius_based' ? 'selected' : '' }}>
@@ -820,10 +821,18 @@
             function toggleDeliveryFields() {
                 const selectedRadio = document.querySelector('input[name="shipping_method"]:checked');
                 const selectedMethod = selectedRadio ? selectedRadio.value : 'delivery';
+                const deliveryInputs = deliveryFieldsContainer ? deliveryFieldsContainer.querySelectorAll('input, select, textarea') : [];
+
                 if (selectedMethod === 'pickup') {
                     if (deliveryFieldsContainer) deliveryFieldsContainer.style.display = 'none';
+                    deliveryInputs.forEach(input => {
+                        input.disabled = true;
+                    });
                 } else {
                     if (deliveryFieldsContainer) deliveryFieldsContainer.style.display = 'block';
+                    deliveryInputs.forEach(input => {
+                        input.disabled = false;
+                    });
                 }
             }
 

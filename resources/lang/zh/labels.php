@@ -303,4 +303,5 @@ return [
     'enter_charge_per_km' => '输入每公里费用',
     'minimum_order_amount' => '最低起送金额',
     'enter_minimum_amount' => '输入最低金额',
+    'select_shipping_cost_type' => '选择运费类型',
 ];

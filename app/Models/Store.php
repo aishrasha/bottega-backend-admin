@@ -54,6 +54,8 @@ class Store extends Model implements HasMedia
         'account_number',
         'routing_number',
         'bank_account_type',
+        'iban_number',
+        'stripe_number',
         'currency_code',
         'status',
         'max_delivery_distance',
