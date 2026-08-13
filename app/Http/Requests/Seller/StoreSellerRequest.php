@@ -56,7 +56,7 @@ class StoreSellerRequest extends FormRequest
             'state' => 'nullable|string|max:255',
             'landmark' => 'nullable|string|max:255',
             'zipcode' => 'nullable|string|max:255',
-            'country' => 'nullable|string|max:255',
+            'country' => 'nullable|string|max:255|exists:countries,name',
 
             'tax_number' => 'required|string|max:50',
             'iban_number' => 'required|string|max:50',
@@ -68,6 +68,8 @@ class StoreSellerRequest extends FormRequest
             'articles_of_incorporation' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'national_identity_card' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
             'authorized_signature' => 'required|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'verification_status' => ['nullable', new Enum(SellerVerificationStatusEnum::class)],
+            'visibility_status' => ['nullable', new Enum(SellerVisibilityStatusEnum::class)],
         ];
         if (!Route::is('seller-api.register')) {
             $rules['verification_status'] = ['required', new Enum(SellerVerificationStatusEnum::class)];
@@ -89,6 +91,7 @@ class StoreSellerRequest extends FormRequest
             'national_identity_card.required' => __('validation.required', ['attribute' => 'National Identity Card']),
             'authorized_signature.required' => __('validation.required', ['attribute' => 'Authorized Signature']),
             'tax_number.required' => 'vat_number is required',
+            'country.exists' => 'Please add correct country name',
         ];
     }
 

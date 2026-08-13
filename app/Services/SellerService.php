@@ -11,8 +11,7 @@ use App\Models\Store;
 use Illuminate\Support\Str;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-
+use Throwable;
 
 class SellerService
 {
@@ -22,7 +21,7 @@ class SellerService
      * @param array $data
      * @param array $files
      * @return Seller
-     * @throws \Exception
+     * @throws Throwable
      */
     public function createSeller(array $data, array $files = []): Seller
     {
@@ -39,8 +38,6 @@ class SellerService
 
             $this->createInitialStoreForSeller($seller, $data);
 
-            // Log::info('Seller created successfully:', ['seller_id' => $seller->id, 'data' => $data]);
-
             DB::commit();
 
             event(new SellerRegistered($seller, $user));
@@ -55,9 +52,8 @@ class SellerService
             $seller->load('stores');
 
             return $seller;
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
-            //  Log::error('Seller creation failed: ' . $e->getMessage());
             throw $e;
         }
     }
@@ -89,9 +85,9 @@ class SellerService
 
         return User::create([
             'name' => $userName,
-            'email' => $data['email'],
-            'mobile' => $data['mobile'],
-            'password' => $data['password'],
+            'email' => $data['email'] ?? null,
+            'mobile' => $data['mobile'] ?? null,
+            'password' => $data['password'] ?? null,
             'status' => 'active',
             'access_panel' => 'seller',
         ]);
@@ -113,8 +109,13 @@ class SellerService
             'store_name', 'tax_number', 'vat_number', 'routing_number', 'iban_number', 'stripe_number'
         ])->toArray();
 
-        if (isset($sellerData['country'])) {
-            $country = Country::where('name', $sellerData['country'])->firstOrFail();
+        $countryName = isset($sellerData['country']) ? trim((string)$sellerData['country']) : null;
+
+        if (!empty($countryName)) {
+            $country = Country::where('name', $countryName)->first();
+            if (!$country) {
+                throw new \Exception('Please add correct country name', 422);
+            }
             if (!empty($country->phonecode)) {
                 $sellerData['country_code'] = $country->phonecode;
             }
@@ -126,32 +127,41 @@ class SellerService
     }
 
     /**
-     * Handle media uploads for seller
+     * Create initial store for seller
      *
      * @param Seller $seller
-     * @param array $files
-     * @return void
+     * @param array $data
+     * @return Store
      */
-
-
-     protected function createInitialStoreForSeller(Seller $seller, array $data): Store
+    protected function createInitialStoreForSeller(Seller $seller, array $data): Store
     {
         $storeName = $data['name'] ?? $data['store_name'] ?? '';
+
+        $verificationStatus = !empty($data['verification_status']) ? $data['verification_status'] : 'not_approved';
+        if ($verificationStatus instanceof \BackedEnum) {
+            $verificationStatus = $verificationStatus->value;
+        }
+
+        $visibilityStatus = !empty($data['visibility_status']) ? $data['visibility_status'] : 'draft';
+        if ($visibilityStatus instanceof \BackedEnum) {
+            $visibilityStatus = $visibilityStatus->value;
+        }
+
         return Store::create([
             'seller_id' => $seller->id,
             'name' => $storeName,
             'slug' => Str::slug($storeName . '-' . Str::random(5)),
-            'address' => $data['address'],
-            'city' => $data['city']?? '',
+            'address' => $data['address'] ?? '',
+            'city' => $data['city'] ?? '',
             'landmark' => $data['landmark'] ?? '',
-            'state' => $data['state']?? '',
-            'zipcode' => $data['zipcode']?? '',
-            'country' => $data['country']?? '',
+            'state' => $data['state'] ?? '',
+            'zipcode' => $data['zipcode'] ?? '',
+            'country' => $data['country'] ?? '',
             'country_code' => $seller->country_code ?? '34',
             'latitude' => $data['latitude'] ?? 0,
             'longitude' => $data['longitude'] ?? 0,
-            'contact_email' => $data['email'],
-            'contact_number' => $data['mobile'],
+            'contact_email' => $data['email'] ?? '',
+            'contact_number' => $data['mobile'] ?? '',
             'tax_number' => $data['tax_number'] ?? $data['vat_number'] ?? '',
             'iban_number' => $data['iban_number'] ?? '',
             'stripe_number' => $data['stripe_number'] ?? '',
@@ -160,12 +170,18 @@ class SellerService
             'currency_code' => '',
             'about_us' => '',
             'metadata' => [],
-            'verification_status' => 'not_approved',
-            'visibility_status' => 'draft',
+            'verification_status' => $verificationStatus,
+            'visibility_status' => $visibilityStatus,
         ]);
     }
 
-
+    /**
+     * Handle media uploads for seller
+     *
+     * @param Seller $seller
+     * @param array $files
+     * @return void
+     */
     protected function handleMediaUploads(Seller $seller, array $files): void
     {
         $collections = [
@@ -182,3 +198,4 @@ class SellerService
         }
     }
 }
+
