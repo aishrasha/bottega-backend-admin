@@ -43,8 +43,12 @@ class SellerAuthApiController
 
         try {
             $validated = $request->validated();
-            $validated['verification_status'] = SellerVisibilityStatusEnum::Draft();
-            $validated['visibility_status'] = SellerVerificationStatusEnum::NotApproved();
+            if (empty($validated['verification_status'])) {
+                $validated['verification_status'] = SellerVerificationStatusEnum::NotApproved();
+            }
+            if (empty($validated['visibility_status'])) {
+                $validated['visibility_status'] = SellerVisibilityStatusEnum::Draft();
+            }
             $seller = $this->sellerService->createSeller(
                 $validated,
                 $request->allFiles()
@@ -59,14 +63,17 @@ class SellerAuthApiController
         } catch (ValidationException $e) {
             return ApiResponseType::sendJsonResponse(
                 success: false,
-                message: 'labels.validation_failed' . $e->getMessage(),
-                data: $e->errors(),
+                message: $e->validator->errors()->first() ?: 'labels.validation_failed',
+                data: null,
+                status: 422
             );
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            $statusCode = ($e->getCode() >= 400 && $e->getCode() <= 599) ? (int)$e->getCode() : 422;
             return ApiResponseType::sendJsonResponse(
-                success: true,
-                message: 'labels.seller_created_successfully',
-                status: 500
+                success: false,
+                message: $e->getMessage() ?: 'labels.seller_creation_failed',
+                data: null,
+                status: $statusCode
             );
         }
     }
