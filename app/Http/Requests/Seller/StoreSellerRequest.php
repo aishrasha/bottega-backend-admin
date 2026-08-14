@@ -38,6 +38,31 @@ class StoreSellerRequest extends FormRequest
      */
     public function rules(): array
     {
+        $isAutosave = $this->boolean('autosave') || $this->input('autosave') == 1;
+
+        if ($isAutosave) {
+            return [
+                'autosave' => 'nullable',
+                'autostore_id' => 'nullable|integer',
+                'first_name' => 'nullable|string|max:255',
+                'last_name' => 'nullable|string|max:255',
+                'email' => 'nullable|string|email|max:255',
+                'mobile' => 'nullable|string',
+                'password' => 'nullable|string',
+                'name' => 'nullable|string|max:255',
+                'address' => 'nullable|string|max:255',
+                'city' => 'nullable|string|max:255',
+                'state' => 'nullable|string|max:255',
+                'zipcode' => 'nullable|string|max:255',
+                'country' => 'nullable|string|max:255',
+                'tax_number' => 'nullable|string|max:50',
+                'iban_number' => 'nullable|string|max:50',
+                'stripe_number' => 'nullable|string|max:50',
+                'national_identity_card' => 'nullable|file|mimes:jpeg,png,jpg,webp,pdf|max:2048',
+                'authorized_signature' => 'nullable|file|mimes:jpeg,png,jpg,webp,pdf|max:2048',
+            ];
+        }
+
         $rules = [
             // User fields
             'first_name' => 'required_without:user_id|string|max:255',

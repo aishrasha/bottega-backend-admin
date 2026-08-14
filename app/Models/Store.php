@@ -58,6 +58,7 @@ class Store extends Model implements HasMedia
         'stripe_number',
         'currency_code',
         'status',
+        'is_autosave',
         'max_delivery_distance',
         'order_preparation_time',
         'promotional_text',

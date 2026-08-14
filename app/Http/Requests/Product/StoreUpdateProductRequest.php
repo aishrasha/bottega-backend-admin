@@ -18,26 +18,87 @@ class StoreUpdateProductRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (!$this->has('type') || trim((string)$this->input('type')) === '') {
+            $this->merge(['type' => 'simple']);
+        }
+
+        if (!$this->has('pricing') || empty($this->input('pricing'))) {
+            $sellerStoreIds = $this->getSellerStoreIds();
+            $defaultStoreId = $sellerStoreIds[0] ?? 0;
+            $defaultPricing = [
+                'store_pricing' => [
+                    [
+                        'store_id' => (string)$defaultStoreId,
+                        'price' => '0',
+                        'special_price' => '',
+                        'cost' => '0',
+                        'stock' => '0',
+                        'sku' => 'DEFAULT_SKU'
+                    ]
+                ],
+                'variant_pricing' => []
+            ];
+            $this->merge(['pricing' => $defaultPricing]);
+        }
+
+        $fieldsToSanitize = [
+            'base_prep_time',
+            'returnable_days',
+            'cancelable_till',
+            'image_fit',
+            'indicator',
+            'video_type',
+            'video_link',
+            'warranty_period',
+            'guarantee_period',
+            'barcode',
+            'made_in',
+            'hsn_code',
+            'is_returnable',
+            'is_cancelable',
+            'is_attachment_required',
+            'featured',
+            'requires_otp'
+        ];
+
+        $updates = [];
+        foreach ($fieldsToSanitize as $field) {
+            if ($this->has($field) && is_string($this->input($field)) && trim($this->input($field)) === '') {
+                $updates[$field] = null;
+            }
+        }
+
+        if (!empty($updates)) {
+            $this->merge($updates);
+        }
+    }
+
     public function rules(): array
     {
         return [
+            // MANDATORY FIELDS:
             'title' => 'required|string|max:255',
             'category_id' => 'required|exists:categories,id',
+            'short_description' => 'required|string|max:255',
+            'main_image' => 'required|file|mimes:jpg,jpeg,png,webp|max:2048',
+            'minimum_order_quantity' => 'required|integer|min:1',
+            'total_allowed_quantity' => 'required|integer|min:0',
+
+            // ALL OTHER FIELDS ARE NULLABLE:
             'brand_id' => 'nullable|exists:brands,id',
             'tax_groups' => 'nullable|array',
-            'type' => ['required', new Enum(ProductTypeEnum::class)],
+            'type' => ['nullable', new Enum(ProductTypeEnum::class)],
             'base_prep_time' => 'nullable|integer|min:0',
-            'short_description' => 'required|string|max:255',
             'description' => 'nullable|string',
             'indicator' => 'nullable|string',
             'image_fit' => ['nullable', new Enum(ProductImageFitEnum::class)],
-            'minimum_order_quantity' => 'nullable|integer|min:1',
             'quantity_step_size' => 'nullable|integer|min:1',
-            'total_allowed_quantity' => 'nullable|integer|min:0',
             'is_returnable' => 'nullable|boolean',
-            'returnable_days' => 'required_if:is_returnable,1|nullable|integer|min:0',
+            'returnable_days' => 'nullable|integer|min:0',
             'is_cancelable' => 'nullable|boolean',
-            'cancelable_till' => 'required_if:is_cancelable,1|nullable|in:'. implode(',', [OrderItemStatusEnum::PENDING(), OrderItemStatusEnum::AWAITING_STORE_RESPONSE(), OrderItemStatusEnum::ACCEPTED(), OrderItemStatusEnum::PREPARING()]),
+            'cancelable_till' => 'nullable|in:'. implode(',', [OrderItemStatusEnum::PENDING(), OrderItemStatusEnum::AWAITING_STORE_RESPONSE(), OrderItemStatusEnum::ACCEPTED(), OrderItemStatusEnum::PREPARING()]),
             'is_attachment_required' => 'nullable|boolean',
             'featured' => 'nullable|boolean',
             'requires_otp' => 'nullable|boolean',
@@ -47,33 +108,26 @@ class StoreUpdateProductRequest extends FormRequest
             'guarantee_period' => 'nullable|string',
             'made_in' => 'nullable|string',
             'hsn_code' => 'nullable|string',
-            // Image validations: limit size (2 MB) and restrict to common extensions
-            'main_image' => 'required|file|mimes:jpg,jpeg,png,webp|max:2048',
             'additional_images.*' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:2048',
             'product_video' => 'nullable|file|mimes:mp4,mov,avi|max:20480',
             'tags' => 'nullable|array',
             'tags.*' => 'nullable|string',
-            // Dynamic custom fields
             'custom_fields' => 'nullable|array',
             'custom_fields.*' => 'nullable|string|max:255',
-            // User-friendly Custom Sections (array-based)
             'custom_sections' => 'nullable|array',
             'custom_sections.*.id' => 'nullable|integer|exists:custom_product_sections,id',
-            'custom_sections.*.title' => 'required_with:custom_sections|string|max:255',
+            'custom_sections.*.title' => 'nullable|string|max:255',
             'custom_sections.*.description' => 'nullable|string',
             'custom_sections.*.sort_order' => 'nullable|integer|min:0',
             'custom_sections.*.fields' => 'nullable|array',
             'custom_sections.*.fields.*.id' => 'nullable|integer|exists:custom_product_fields,id',
-            'custom_sections.*.fields.*.title' => 'required_without:custom_sections.*.fields.*.id|string|max:255',
+            'custom_sections.*.fields.*.title' => 'nullable|string|max:255',
             'custom_sections.*.fields.*.description' => 'nullable|string',
             'custom_sections.*.fields.*.sort_order' => 'nullable|integer|min:0',
             'custom_sections.*.fields.*.image' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:2048',
-            // Inclusive tax flag
             'is_inclusive_tax' => 'nullable|boolean',
-            'pricing' => 'required|json',
-            'variants_json' => 'required_if:type,variant|json',
-            // Custom product sections as JSON payload similar to pricing/variants
-            // Structure: [{id(optional), title, description, sort_order, fields:[{id, sort_order}]}]
+            'pricing' => 'nullable',
+            'variants_json' => 'nullable',
             'custom_sections_json' => 'nullable|json',
             'weight' => 'nullable|min:0',
             'height' => 'nullable|min:0',
@@ -183,8 +237,15 @@ class StoreUpdateProductRequest extends FormRequest
      */
     protected function validatePricingJsonStructure($validator): ?array
     {
-        $pricingJson = $this->input('pricing');
-        $pricingArr = json_decode($pricingJson, true);
+        $pricingInput = $this->input('pricing');
+
+        if (is_array($pricingInput)) {
+            $pricingArr = $pricingInput;
+        } elseif (is_string($pricingInput)) {
+            $pricingArr = json_decode($pricingInput, true);
+        } else {
+            $pricingArr = null;
+        }
 
         if (!is_array($pricingArr)) {
             $validator->errors()->add('pricing', __('labels.pricing_json_object'));

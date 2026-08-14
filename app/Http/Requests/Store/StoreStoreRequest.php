@@ -139,6 +139,40 @@ class StoreStoreRequest extends FormRequest
      */
     public function rules(): array
     {
+        $isAutosave = $this->boolean('autosave') || $this->input('autosave') == 1;
+
+        if ($isAutosave) {
+            return [
+                'autosave' => 'nullable',
+                'autostore_id' => 'nullable|integer',
+                'name' => 'nullable|string|max:255',
+                'contact_email' => 'nullable|email|max:255',
+                'country' => 'nullable|string|max:100',
+                'contact_number' => 'nullable|numeric',
+                'address' => 'nullable|string|max:500',
+                'landmark' => 'nullable|string|max:255',
+                'city' => 'nullable|string|max:100',
+                'state' => 'nullable|string|max:100',
+                'zipcode' => 'nullable|string|max:20',
+                'latitude' => 'nullable|numeric',
+                'longitude' => 'nullable|numeric',
+                'timing' => 'nullable|array',
+                'store_logo' => 'nullable|file|mimes:jpeg,png,jpg,webp|max:1024',
+                'category_id' => 'nullable|integer',
+                'description' => 'nullable|string|max:150',
+                'short_description' => 'nullable|string|max:150',
+                'tax_number' => 'nullable|string|max:50',
+                'iban_number' => 'nullable|string|max:50',
+                'stripe_number' => 'nullable|string|max:255',
+                'shipping_method' => 'nullable|string',
+                'delivery_radius' => 'nullable|numeric',
+                'shipping_cost_type' => 'nullable|string',
+                'fixed_delivery_charge' => 'nullable|numeric',
+                'per_km_charge' => 'nullable|numeric',
+                'minimum_order_amount' => 'nullable|numeric',
+            ];
+        }
+
         return [
             'name' => 'required|string|max:255',
             'contact_email' => 'nullable|email|max:255',
@@ -235,8 +269,9 @@ class StoreStoreRequest extends FormRequest
                     }
                 }
             ],
-            'available_days' => 'nullable|array',
-            'time_slots' => 'nullable|array',
+            'available_days' => 'required|array|min:1',
+            'available_days.*' => 'required|string',
+            'time_slots' => 'required|array|min:1',
             'store_logo' => 'required|image|mimes:jpeg,png,jpg,webp|max:1024',
             'category_id'         => 'required|integer',
             'description'          => 'nullable|string|max:150',
@@ -255,7 +290,7 @@ class StoreStoreRequest extends FormRequest
             'bank_account_type' => ['nullable', new Enum(BankAccountTypeEnum::class)],
             'shipping_method' => 'nullable|string|in:delivery,pickup,both',
             'delivery_radius' => 'required_if:shipping_method,delivery,both|nullable|numeric|min:0',
-            'order_preparation_time' => 'nullable|integer|min:0',
+            'order_preparation_time' => 'required|integer|min:0',
             'shipping_cost_type' => 'required_if:shipping_method,delivery,both|nullable|string|in:fixed,radius_based,free_over_amount,free',
             'fixed_delivery_charge' => 'required_if:shipping_cost_type,fixed|nullable|numeric|min:0',
             'per_km_charge' => 'required_if:shipping_cost_type,radius_based|nullable|numeric|min:0',
