@@ -13,6 +13,8 @@ class StoreResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'slug' => $this->slug,
+            'category_id' => $this->category_id,
+            'short_description' => $this->short_description,
             'product_count' => $this->product_count ?? 0,
             'description' => $this->description,
             'contact_number' => $this->contact_number,
