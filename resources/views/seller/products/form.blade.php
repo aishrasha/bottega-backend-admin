@@ -391,14 +391,14 @@
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="mb-3">
-                                        <label class="form-label required">{{ __('labels.barcode') }}</label>
+                                        <label class="form-label">{{ __('labels.barcode') }}</label>
                                         <input type="text" class="form-control" name="barcode"
                                                value="{{ $singleProductVariant->barcode ?? "" }}">
                                     </div>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="mb-3">
-                                        <label class="form-label required">{{ __('labels.weight') }}</label>
+                                        <label class="form-label">{{ __('labels.weight') }}</label>
                                         <div class="input-group">
                                             <input type="number" min="0" class="form-control" name="weight"
                                                    value="{{ $singleProductVariant->weight ?? "" }}"><span
@@ -409,7 +409,7 @@
                                 </div>
                                 <div class="col-md-6">
                                     <div class="mb-3">
-                                        <label class="form-label required">{{ __('labels.height') }}</label>
+                                        <label class="form-label">{{ __('labels.height') }}</label>
                                         <div class="input-group">
                                             <input type="number" min="0" class="form-control" name="height"
                                                    value="{{ $singleProductVariant->height ?? "" }}"><span
@@ -419,7 +419,7 @@
                                 </div>
                                 <div class="col-md-6">
                                     <div class="mb-3">
-                                        <label class="form-label required">{{ __('labels.length') }}</label>
+                                        <label class="form-label">{{ __('labels.length') }}</label>
                                         <div class="input-group">
                                             <input type="number" min="0" class="form-control" name="length"
                                                    value="{{ $singleProductVariant->length ?? "" }}"><span
@@ -429,7 +429,7 @@
                                 </div>
                                 <div class="col-md-6">
                                     <div class="mb-3">
-                                        <label class="form-label required">{{ __('labels.breadth') }}</label>
+                                        <label class="form-label">{{ __('labels.breadth') }}</label>
                                         <div class="input-group">
                                             <input type="number" min="0" class="form-control" name="breadth"
                                                    value="{{ $singleProductVariant->breadth ?? "" }}"><span
@@ -549,7 +549,7 @@
                                       rows="3">{{ $product->short_description ?? "" }}</textarea>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label required">{{ __('labels.description') }}</label>
+                            <label class="form-label">{{ __('labels.description') }}</label>
                             <textarea class="form-control hugerte-mytextarea" name="description"
                                       rows="5">{{ $product->description ?? "" }}</textarea>
                         </div>

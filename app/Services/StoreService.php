@@ -93,16 +93,32 @@ class StoreService
     //         return $store;
     //     });
     // }
-      public function createForSeller(StoreStoreRequest $request, Seller $seller): Store
+    public function createForSeller(StoreStoreRequest $request, Seller $seller): Store
     {
         return DB::transaction(function () use ($request, $seller) {
-            $validated = $request->safe()->except('address_proof', 'voided_check', 'store_logo', 'store_banner');
+            $validated = $request->safe()->except('address_proof', 'voided_check', 'store_logo', 'store_banner', 'autosave', 'autostore_id');
             $validated['seller_id'] = $seller->id;
+
+            $isAutosave = $request->boolean('autosave') || $request->input('autosave') == 1;
+            $autostoreId = (int)$request->input('autostore_id', 0);
+
+            if ($isAutosave) {
+                $validated['is_autosave'] = true;
+                $validated['status'] = \App\Enums\Store\StoreStatusEnum::OFFLINE();
+                $validated['visibility_status'] = StoreVisibilityStatusEnum::DRAFT();
+                $validated['verification_status'] = StoreVerificationStatusEnum::NOT_APPROVED();
+            } else {
+                $validated['is_autosave'] = false;
+                $validated['status'] = \App\Enums\Store\StoreStatusEnum::ONLINE();
+                $validated['visibility_status'] = StoreVisibilityStatusEnum::VISIBLE();
+                $validated['verification_status'] = StoreVerificationStatusEnum::APPROVED();
+            }
+
             // Only check delivery zone IF latitude and longitude are provided
             $isInZone = null;
             if (!empty($validated['latitude']) && !empty($validated['longitude'])) {
                 $isInZone = DeliveryZoneService::getZonesAtPoint($validated['latitude'], $validated['longitude']);
-                if ($isInZone['exists'] === false) {
+                if ($isInZone['exists'] === false && !$isAutosave) {
                     throw new \RuntimeException('Store location is not within any delivery zone');
                 }
             }
@@ -114,9 +130,20 @@ class StoreService
                     $validated['currency_code'] = $country->currency;
                 }
             }
-            $validated['verification_status'] = StoreVerificationStatusEnum::NOT_APPROVED();
-            $validated['visibility_status'] = StoreVisibilityStatusEnum::DRAFT();
-            $store = Store::create($validated);
+
+            if ($autostoreId > 0) {
+                $existingStore = Store::where('id', $autostoreId)->where('seller_id', $seller->id)->first();
+                if ($existingStore) {
+                    $cleanData = array_filter($validated, fn($v) => $v !== null && $v !== '');
+                    $existingStore->update($cleanData);
+                    $store = $existingStore;
+                } else {
+                    $store = Store::create($validated);
+                }
+            } else {
+                $store = Store::create($validated);
+            }
+
             if (!empty($isInZone['zone_id'])) {
                 $store->zones()->sync([$isInZone['zone_id']]);
             }

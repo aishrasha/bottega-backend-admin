@@ -11,6 +11,8 @@ class StoreResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'autostore_id' => $this->id,
+            'is_autosave' => (int)($this->is_autosave ?? 0),
             'name' => $this->name,
             'slug' => $this->slug,
             'category_id' => $this->category_id,
@@ -22,6 +24,8 @@ class StoreResource extends JsonResource
             'seller_id' => $this->seller_id,
             'tax_name' => $this->tax_name,
             'tax_number' => $this->tax_number,
+            'iban_number' => $this->iban_number,
+            'stripe_number' => $this->stripe_number,
             'bank_name' => $this->bank_name,
             'bank_branch_code' => $this->bank_branch_code,
             'account_holder_name' => $this->account_holder_name,
