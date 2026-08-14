@@ -45,6 +45,7 @@ class StoreUpdateProductRequest extends FormRequest
 
         $fieldsToSanitize = [
             'base_prep_time',
+            'quantity_step_size',
             'returnable_days',
             'cancelable_till',
             'image_fit',

@@ -155,6 +155,7 @@
                             <label class="form-label required">{{ __('labels.product_title') }}</label>
                             <input type="text" class="form-control" name="title" value="{{ $product->title ?? "" }}">
                         </div>
+                        <!--
                         <div class="mb-3">
                             <label class="form-label">{{ __('labels.brand') }}</label>
                             <input type="hidden" id="selected-brand" value="{{ $product->brand_id ?? "" }}">
@@ -202,6 +203,7 @@
                             </button>
                             <small class="form-hint d-block mt-1">Add any additional product information as key/value pairs.</small>
                         </div>
+                        -->
                     </div>
                 </div>
                 <div class="wizard-step d-none" data-step="3">
@@ -504,12 +506,14 @@
                             <label class="form-label required">{{ __('labels.main_image') }}</label>
                             <x-filepond_image name="main_image" imageUrl="{{$product->main_image ?? ''}}"/>
                         </div>
+                        <!--
                         <div class="mb-3">
                             <label class="form-label">{{ __('labels.additional_images') }}</label>
                             <input type="file" name="additional_images[]" class="form-control"
                                    data-images='@json($product->additional_images ?? [])' multiple>
                             <small class="form-hint">You can select multiple images at once</small>
                         </div>
+                        -->
                         <div class="mb-3">
                             <label class="form-label">{{ __('labels.image_fit') }}</label>
                             <select class="form-select text-capitalize" name="image_fit">
@@ -548,12 +552,15 @@
                             <textarea class="form-control" name="short_description"
                                       rows="3">{{ $product->short_description ?? "" }}</textarea>
                         </div>
+                        <!--
                         <div class="mb-3">
                             <label class="form-label">{{ __('labels.description') }}</label>
                             <textarea class="form-control hugerte-mytextarea" name="description"
                                       rows="5">{{ $product->description ?? "" }}</textarea>
                         </div>
+                        -->
                         <!-- Custom Product Sections (User-friendly builder) -->
+                        <!--
                         <div class="mb-3">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <label class="form-label mb-0">{{ __('labels.custom_product_sections') }}</label>
@@ -653,6 +660,7 @@
                             </select>
                             <small class="form-hint">{{ __('labels.select_multiple_tags') }}</small>
                         </div>
+                        -->
                     </div>
                 </div>
                 <div class="wizard-step d-none" data-step="7">
