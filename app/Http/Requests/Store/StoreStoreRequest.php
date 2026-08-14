@@ -142,13 +142,50 @@ class StoreStoreRequest extends FormRequest
         return [
             'name' => 'required|string|max:255',
             'contact_email' => 'nullable|email|max:255',
-            'country' => 'nullable|string|max:100',
+            'country' => 'required|string|max:100|exists:countries,name',
             'contact_number' => 'required|numeric|digits_between:7,15',
             'address' => 'required|string|max:500',
             'landmark' => 'required|string|max:255',
-            'city' => 'required|string|max:100',
-            'state' => 'required|string|max:100',
-            'zipcode' => 'required|string|max:20',
+            'city' => [
+                'required',
+                'string',
+                'min:2',
+                'max:100',
+                function ($attribute, $value, $fail) {
+                    if (in_array(strtolower(trim((string)$value)), ['test', 'testing', 'demo', 'asdf', 'qwerty', 'xyz'])) {
+                        $fail('please add correct city');
+                    }
+                }
+            ],
+            'state' => [
+                'required',
+                'string',
+                'min:2',
+                'max:100',
+                function ($attribute, $value, $fail) {
+                    if (in_array(strtolower(trim((string)$value)), ['test', 'testing', 'demo', 'asdf', 'qwerty', 'xyz'])) {
+                        $fail('please add correct state');
+                    }
+                }
+            ],
+            'zipcode' => [
+                'required',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    $country = strtolower(trim((string)$this->input('country')));
+                    $val = trim((string)$value);
+                    if ($country === 'india') {
+                        if (!preg_match('/^[1-9][0-9]{5}$/', $val)) {
+                            $fail('please add correct zipcode');
+                        }
+                    } else {
+                        if (!preg_match('/^[0-9A-Za-z\s\-]{3,10}$/', $val)) {
+                            $fail('please add correct zipcode');
+                        }
+                    }
+                }
+            ],
             'latitude' => 'required|numeric|between:-90,90',
             'longitude' => 'required|numeric|between:-180,180',
             'timing' => 'required|array|min:1',
@@ -203,7 +240,7 @@ class StoreStoreRequest extends FormRequest
             'store_logo' => 'required|image|mimes:jpeg,png,jpg,webp|max:1024',
             'category_id'         => 'required|integer',
             'description'          => 'nullable|string|max:150',
-            'short_description'          => 'required|string|max:150',
+            'short_description'          => 'nullable|string|max:150',
             'store_banner' => 'sometimes|image|mimes:jpeg,png,jpg,webp|max:1024',
             'address_proof' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:2048',
             'voided_check' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:2048',
@@ -223,6 +260,25 @@ class StoreStoreRequest extends FormRequest
             'fixed_delivery_charge' => 'required_if:shipping_cost_type,fixed|nullable|numeric|min:0',
             'per_km_charge' => 'required_if:shipping_cost_type,radius_based|nullable|numeric|min:0',
             'minimum_order_amount' => 'required_if:shipping_cost_type,free_over_amount|nullable|numeric|min:0',
+        ];
+    }
+
+    /**
+     * Get custom messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'country.required' => 'please add correct country',
+            'country.exists' => 'please add correct country',
+            'state.required' => 'please add correct state',
+            'state.min' => 'please add correct state',
+            'city.required' => 'please add correct city',
+            'city.min' => 'please add correct city',
+            'zipcode.required' => 'please add correct zipcode',
+            'zipcode.regex' => 'please add correct zipcode',
         ];
     }
 }

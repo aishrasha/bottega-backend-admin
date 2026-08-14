@@ -146,9 +146,47 @@ class UpdateStoreRequest extends FormRequest
             'short_description'    => 'nullable|string|max:150',
             'address' => 'sometimes|required|string|max:500',
             'landmark' => 'nullable|string|max:255',
-            'city' => 'nullable|string|max:100',
-            'state' => 'nullable|string|max:100',
-            'zipcode' => 'nullable|string|max:20',
+            'city' => [
+                'nullable',
+                'string',
+                'min:2',
+                'max:100',
+                function ($attribute, $value, $fail) {
+                    if ($value && in_array(strtolower(trim((string)$value)), ['test', 'testing', 'demo', 'asdf', 'qwerty', 'xyz'])) {
+                        $fail('please add correct city');
+                    }
+                }
+            ],
+            'state' => [
+                'nullable',
+                'string',
+                'min:2',
+                'max:100',
+                function ($attribute, $value, $fail) {
+                    if ($value && in_array(strtolower(trim((string)$value)), ['test', 'testing', 'demo', 'asdf', 'qwerty', 'xyz'])) {
+                        $fail('please add correct state');
+                    }
+                }
+            ],
+            'zipcode' => [
+                'nullable',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    if (!$value) return;
+                    $country = strtolower(trim((string)($this->input('country') ?? $this->route('store')?->country ?? '')));
+                    $val = trim((string)$value);
+                    if ($country === 'india') {
+                        if (!preg_match('/^[1-9][0-9]{5}$/', $val)) {
+                            $fail('please add correct zipcode');
+                        }
+                    } else {
+                        if (!preg_match('/^[0-9A-Za-z\s\-]{3,10}$/', $val)) {
+                            $fail('please add correct zipcode');
+                        }
+                    }
+                }
+            ],
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
             'timing' => 'sometimes|nullable|array',
@@ -202,7 +240,7 @@ class UpdateStoreRequest extends FormRequest
             'time_slots' => 'nullable|array',
             'store_logo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:1024',
             'store_banner' => 'sometimes|image|mimes:jpeg,png,jpg,webp|max:1024',
-            'country' => 'nullable|string|max:100',
+            'country' => 'nullable|string|max:100|exists:countries,name',
             'tax_number' => 'nullable|string|max:50',
             'iban_number' => 'nullable|string|max:50',
             'stripe_number' => 'nullable|string|max:255',
@@ -221,4 +259,20 @@ class UpdateStoreRequest extends FormRequest
             'minimum_order_amount' => 'required_if:shipping_cost_type,free_over_amount|nullable|numeric|min:0',
         ];
     }
+
+    /**
+     * Get custom messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'country.exists' => 'please add correct country',
+            'state.min' => 'please add correct state',
+            'city.min' => 'please add correct city',
+            'zipcode.regex' => 'please add correct zipcode',
+        ];
+    }
 }
+

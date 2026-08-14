@@ -57,22 +57,9 @@ class StoreResource extends JsonResource
             'zipcode' => $this->zipcode,
             'latitude' => $this->latitude,
             'longitude' => $this->longitude,
-            'timing' => !empty($this->timing) ? $this->timing : [
-                ['day' => 'monday', 'status' => true, 'open' => '08:00', 'close' => '19:00'],
-                ['day' => 'tuesday', 'status' => true, 'open' => '08:00', 'close' => '19:00'],
-                ['day' => 'wednesday', 'status' => true, 'open' => '08:00', 'close' => '19:00'],
-                ['day' => 'thursday', 'status' => true, 'open' => '08:00', 'close' => '19:00'],
-                ['day' => 'friday', 'status' => true, 'open' => '08:00', 'close' => '19:00'],
-                ['day' => 'saturday', 'status' => true, 'open' => '08:00', 'close' => '19:00'],
-                ['day' => 'sunday', 'status' => false, 'open' => '', 'close' => ''],
-            ],
-            'available_days' => !empty($this->available_days) ? $this->available_days : [
-                'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'
-            ],
-            'time_slots' => !empty($this->time_slots) ? $this->time_slots : [
-                ['start' => '08:00', 'end' => '12:00'],
-                ['start' => '13:00', 'end' => '19:00']
-            ],
+            'timing' => $this->timing ?? [],
+            'available_days' => $this->available_days ?? [],
+            'time_slots' => $this->time_slots ?? [],
             'banner' => $this->store_banner,
             // Conditionally include whether the user's location is within this store's delivery zones
             $this->mergeWhen(isset($this->user_latitude) && isset($this->user_longitude), [
