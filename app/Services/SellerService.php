@@ -169,6 +169,22 @@ class SellerService
             'bank_account_type' => '',
             'currency_code' => '',
             'about_us' => '',
+            'timing' => $data['timing'] ?? [
+                ['day' => 'monday', 'status' => true, 'open' => '08:00', 'close' => '19:00'],
+                ['day' => 'tuesday', 'status' => true, 'open' => '08:00', 'close' => '19:00'],
+                ['day' => 'wednesday', 'status' => true, 'open' => '08:00', 'close' => '19:00'],
+                ['day' => 'thursday', 'status' => true, 'open' => '08:00', 'close' => '19:00'],
+                ['day' => 'friday', 'status' => true, 'open' => '08:00', 'close' => '19:00'],
+                ['day' => 'saturday', 'status' => true, 'open' => '08:00', 'close' => '19:00'],
+                ['day' => 'sunday', 'status' => false, 'open' => '', 'close' => ''],
+            ],
+            'available_days' => $data['available_days'] ?? [
+                'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'
+            ],
+            'time_slots' => $data['time_slots'] ?? [
+                ['start' => '08:00', 'end' => '12:00'],
+                ['start' => '13:00', 'end' => '19:00']
+            ],
             'metadata' => [],
             'verification_status' => $verificationStatus,
             'visibility_status' => $visibilityStatus,

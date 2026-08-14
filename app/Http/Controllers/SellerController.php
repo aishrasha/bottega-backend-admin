@@ -218,6 +218,17 @@ class SellerController extends Controller
 
             $seller->update($validated);
 
+            if ($store = $seller->stores()->first()) {
+                $storeData = [];
+                if ($request->filled('store_name')) $storeData['name'] = $request->store_name;
+                if ($request->has('tax_number')) $storeData['tax_number'] = $request->tax_number;
+                if ($request->has('iban_number')) $storeData['iban_number'] = $request->iban_number;
+                if ($request->has('stripe_number')) $storeData['stripe_number'] = $request->stripe_number;
+                if (!empty($storeData)) {
+                    $store->update($storeData);
+                }
+            }
+
             // Handle image uploads via Spatie
             foreach ($imageFields as $field) {
                 if ($request->hasFile($field)) {
