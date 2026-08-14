@@ -36,6 +36,12 @@ class StoreStoreRequest extends FormRequest
         // 1. Process timing array (opening hours)
         if ($this->has('timing')) {
             $timing = $this->input('timing');
+            if (is_string($timing)) {
+                $decoded = json_decode($timing, true);
+                if (is_array($decoded)) {
+                    $timing = $decoded;
+                }
+            }
             if (is_array($timing)) {
                 $allDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
                 
@@ -52,24 +58,26 @@ class StoreStoreRequest extends FormRequest
                 foreach ($allDays as $dayKey) {
                     if (isset($passedDaysMap[$dayKey])) {
                         $item = $passedDaysMap[$dayKey];
-                        $isClosed = !empty($item['closed']) || (isset($item['status']) && $item['status'] === 'closed');
-                        if ($isClosed) {
-                            $formattedTiming[] = [
-                                'day' => $dayKey,
-                                'closed' => true,
-                            ];
-                        } else {
-                            $formattedTiming[] = [
-                                'day' => $dayKey,
-                                'open' => $item['open'] ?? ($item['open_time'] ?? '08:00'),
-                                'close' => $item['close'] ?? ($item['close_time'] ?? '19:00'),
-                            ];
-                        }
+                        $rawStatus = $item['status'] ?? null;
+                        $isClosed = !empty($item['closed']) || $rawStatus === false || $rawStatus === 'false' || $rawStatus === 'closed' || $rawStatus === 0 || $rawStatus === '0';
+                        $statusBool = !$isClosed;
+
+                        $openVal = isset($item['open']) ? trim((string)$item['open']) : (isset($item['open_time']) ? trim((string)$item['open_time']) : '');
+                        $closeVal = isset($item['close']) ? trim((string)$item['close']) : (isset($item['close_time']) ? trim((string)$item['close_time']) : '');
+
+                        $formattedTiming[] = [
+                            'day' => $dayKey,
+                            'status' => $statusBool,
+                            'open' => $openVal,
+                            'close' => $closeVal,
+                        ];
                     } else {
                         // Any day not passed in request is automatically marked as closed
                         $formattedTiming[] = [
                             'day' => $dayKey,
-                            'closed' => true,
+                            'status' => false,
+                            'open' => '',
+                            'close' => '',
                         ];
                     }
                 }
@@ -81,6 +89,12 @@ class StoreStoreRequest extends FormRequest
         // 2. Process available_days
         if ($this->has('available_days')) {
             $availableDays = $this->input('available_days');
+            if (is_string($availableDays)) {
+                $decoded = json_decode($availableDays, true);
+                if (is_array($decoded)) {
+                    $availableDays = $decoded;
+                }
+            }
             if (is_array($availableDays)) {
                 $this->merge([
                     'available_days' => array_values(array_map('strtolower', $availableDays))
@@ -91,6 +105,12 @@ class StoreStoreRequest extends FormRequest
         // 3. Process time_slots
         if ($this->has('time_slots')) {
             $timeSlots = $this->input('time_slots');
+            if (is_string($timeSlots)) {
+                $decoded = json_decode($timeSlots, true);
+                if (is_array($decoded)) {
+                    $timeSlots = $decoded;
+                }
+            }
             if (is_array($timeSlots)) {
                 $formattedSlots = [];
                 foreach ($timeSlots as $slot) {
@@ -131,7 +151,53 @@ class StoreStoreRequest extends FormRequest
             'zipcode' => 'required|string|max:20',
             'latitude' => 'required|numeric|between:-90,90',
             'longitude' => 'required|numeric|between:-180,180',
-            'timing' => 'nullable|array',
+            'timing' => 'required|array|min:1',
+            'timing.*.day' => 'required|string',
+            'timing.*.status' => 'required|boolean',
+            'timing.*.open' => [
+                'nullable',
+                'string',
+                function ($attribute, $value, $fail) {
+                    preg_match('/timing\.(\d+)\.open/', $attribute, $matches);
+                    $index = $matches[1] ?? null;
+                    if ($index !== null) {
+                        $timingArray = $this->input('timing');
+                        $item = $timingArray[$index] ?? null;
+                        if (is_array($item)) {
+                            $statusBool = !empty($item['status']);
+                            $val = trim((string)$value);
+                            if ($statusBool && $val === '') {
+                                $fail('Opening time is required when status is true.');
+                            }
+                            if (!$statusBool && $val !== '') {
+                                $fail('Opening time must be empty when status is false.');
+                            }
+                        }
+                    }
+                }
+            ],
+            'timing.*.close' => [
+                'nullable',
+                'string',
+                function ($attribute, $value, $fail) {
+                    preg_match('/timing\.(\d+)\.close/', $attribute, $matches);
+                    $index = $matches[1] ?? null;
+                    if ($index !== null) {
+                        $timingArray = $this->input('timing');
+                        $item = $timingArray[$index] ?? null;
+                        if (is_array($item)) {
+                            $statusBool = !empty($item['status']);
+                            $val = trim((string)$value);
+                            if ($statusBool && $val === '') {
+                                $fail('Closing time is required when status is true.');
+                            }
+                            if (!$statusBool && $val !== '') {
+                                $fail('Closing time must be empty when status is false.');
+                            }
+                        }
+                    }
+                }
+            ],
             'available_days' => 'nullable|array',
             'time_slots' => 'nullable|array',
             'store_logo' => 'required|image|mimes:jpeg,png,jpg,webp|max:1024',
@@ -141,7 +207,7 @@ class StoreStoreRequest extends FormRequest
             'store_banner' => 'sometimes|image|mimes:jpeg,png,jpg,webp|max:1024',
             'address_proof' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:2048',
             'voided_check' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:2048',
-            'tax_number' => 'required|string|max:50',
+            'tax_number' => 'nullable|string|max:50',
             'iban_number' => 'nullable|string|max:50',
             'stripe_number' => 'nullable|string|max:255',
             'bank_name' => 'nullable|string|max:255',
