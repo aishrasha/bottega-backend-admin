@@ -40,15 +40,16 @@ async function initMap() {
     const citySelectorCard = document.createElement('div');
     citySelectorCard.id = 'city-selector-card';
     citySelectorCard.style.cssText = `
-        background-color: #fff;
+        background-color: #ffffff !important;
+        color: #1e293b !important;
         border-radius: 8px;
-        box-shadow: rgba(0, 0, 0, 0.35) 0px 5px 15px;
+        box-shadow: rgba(0, 0, 0, 0.25) 0px 4px 12px;
         margin: 10px;
-        padding: 10px;
+        padding: 12px;
         font-family: Roboto, sans-serif;
         font-size: 14px;
         font-weight: 500;
-        min-width: 300px;
+        min-width: 320px;
     `;
 
     const citySelectorLabel = document.createElement('p');
@@ -56,7 +57,7 @@ async function initMap() {
     citySelectorLabel.style.cssText = `
         margin: 0 0 8px 0;
         font-weight: bold;
-        color: #333;
+        color: #1e293b !important;
     `;
     citySelectorCard.appendChild(citySelectorLabel);
 
@@ -64,6 +65,8 @@ async function initMap() {
     const placeAutocomplete = new PlaceAutocompleteElement();
     placeAutocomplete.id = 'place-autocomplete-input';
     placeAutocomplete.style.width = "100%";
+    placeAutocomplete.style.backgroundColor = "#ffffff";
+    placeAutocomplete.style.color = "#0f172a";
     placeAutocomplete.locationBias = center;
     citySelectorCard.appendChild(placeAutocomplete);
 
@@ -170,21 +173,26 @@ async function handleLocationSelection(location, place = null) {
                     if (component.types.includes('street_number')) addressData.street_number = component.long_name;
                 });
 
-                displayName = addressData.city || 'Selected Location';
+                displayName = addressData.city || addressData.state || 'Selected Location';
             }
         } catch (error) {
             console.error('Geocoding failed:', error);
             displayName = 'Selected Location';
-            formattedAddress = `${location.lat()}, ${location.lng()}`;
+            formattedAddress = '';
         }
     }
 
     // Update form fields
     if (addressData.country) {
         let selectCountries = document.getElementById("select-countries");
-        if (selectCountries && selectCountries.tomselect) {
-            loadCountryAndSetValue(selectCountries.tomselect, addressData.country);
+        if (selectCountries) {
+            if (selectCountries.tomselect) {
+                loadCountryAndSetValue(selectCountries.tomselect, addressData.country);
+            } else {
+                selectCountries.value = addressData.country;
+            }
         }
+        updateZipcodeValidation(addressData.country);
     }
 
     // Combine street number and street
@@ -192,11 +200,11 @@ async function handleLocationSelection(location, place = null) {
         `${addressData.street_number} ${addressData.street}` : addressData.street || '';
 
     // Fill the form fields
-    if (document.getElementById('city')) document.getElementById('city').value = addressData.city || '';
-    if (document.getElementById('state')) document.getElementById('state').value = addressData.state || '';
-    if (document.getElementById('zipcode')) document.getElementById('zipcode').value = addressData.postal_code || '';
-    if (document.getElementById('landmark')) document.getElementById('landmark').value = street_full;
-    if (document.getElementById('address')) document.getElementById('address').value = formattedAddress;
+    if (document.getElementById('city') && addressData.city) document.getElementById('city').value = addressData.city;
+    if (document.getElementById('state') && addressData.state) document.getElementById('state').value = addressData.state;
+    if (document.getElementById('zipcode') && addressData.postal_code) document.getElementById('zipcode').value = addressData.postal_code;
+    if (document.getElementById('landmark') && street_full) document.getElementById('landmark').value = street_full;
+    if (document.getElementById('address') && formattedAddress) document.getElementById('address').value = formattedAddress;
 
     // Show info window
     if (!infoWindow) infoWindow = new google.maps.InfoWindow();
@@ -260,11 +268,32 @@ async function renderDeliveryZonesOnMap() {
     });
 }
 
+function updateZipcodeValidation(countryName) {
+    const zipcodeEl = document.getElementById('zipcode');
+    if (!zipcodeEl) return;
+
+    if (countryName && countryName.toLowerCase().trim() === 'india') {
+        zipcodeEl.setAttribute('placeholder', 'e.g. 452001 (6-digit PIN Code)');
+        zipcodeEl.setAttribute('maxlength', '6');
+    } else {
+        zipcodeEl.setAttribute('placeholder', 'Enter Zipcode / Postal Code');
+        zipcodeEl.removeAttribute('maxlength');
+    }
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     try {
         window.initMap = initMap;
     } catch (error) {
         console.error('Error initializing map:', error);
+    }
+
+    const selectCountries = document.getElementById("select-countries");
+    if (selectCountries) {
+        selectCountries.addEventListener('change', function () {
+            updateZipcodeValidation(this.value);
+        });
+        updateZipcodeValidation(selectCountries.value);
     }
 });
 $(document).ready(function () {

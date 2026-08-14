@@ -71,9 +71,9 @@
                                                     value="{{ old('name', $store->name ?? '') }} " />
                                             </div>
 
-                                            <!-- Store Logo / Signage Photo (Optional) -->
+                                            <!-- Store Logo / Signage Photo (Required) -->
                                             <div class="mb-3">
-                                                <label class="form-label">{{ __('labels.store_logo') }}</label>
+                                                <label class="form-label required">{{ __('labels.store_logo') }}</label>
                                                 <x-filepond_image name="store_logo"
                                                     imageUrl="{{ $store->store_logo ?? null }}" />
                                                 @error('store_logo')
@@ -81,9 +81,9 @@
                                                 @enderror
                                             </div>
 
-                                            <!-- Product Category Dropdown -->
+                                            <!-- Product Category Dropdown (Required) -->
                                             <div class="mb-3">
-                                                <label class="form-label">{{ __('labels.product_category') }}</label>
+                                                <label class="form-label required">{{ __('labels.product_category') }}</label>
                                                 <select name="category_id" class="form-select">
                                                     <option value="">{{ __('labels.select_category') }}</option>
                                                     @if (isset($categories) && count($categories) > 0)
@@ -95,6 +95,9 @@
                                                         @endforeach
                                                     @endif
                                                 </select>
+                                                @error('category_id')
+                                                    <div class="text-danger mt-2">{{ $message }}</div>
+                                                @enderror
                                             </div>
 
                                             <!-- Short Description (Optional, max 150 chars) -->
@@ -103,27 +106,6 @@
                                                 <textarea name="short_description" class="form-control" maxlength="150" rows="2"
                                                     placeholder="{{ __('labels.enter_short_description') }}">{{ old('short_description', $store->short_description ?? '') }}</textarea>
                                             </div>
-                                            {{-- <div class="row">
-                                                <div class="col-md-6">
-                                                    <div class="mb-3">
-                                                        <label
-                                                            class="form-label required">{{ __('labels.contact_email') }}</label>
-                                                        <input type="email" class="form-control" name="contact_email"
-                                                            placeholder="{{ __('labels.enter_email_address') }}"
-                                                            value="{{ old('contact_email', $store->contact_email ?? '') }}" />
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-6">
-                                                    <div class="mb-3">
-                                                        <label
-                                                            class="form-label required">{{ __('labels.contact_number') }}</label>
-                                                        <input type="number" min="0" class="form-control"
-                                                            name="contact_number" id="mobile"
-                                                            placeholder="{{ __('labels.enter_mobile_number') }}"
-                                                            value="{{ old('contact_number', $store->contact_number ?? '') }}" />
-                                                    </div>
-                                                </div>
-                                            </div> --}}
                                         </div>
                                     </div>
 
@@ -137,41 +119,59 @@
                                             <div class="alert alert-info"> {{ __('messages.select_zone_message') }}</div>
                                             <div id="map"></div>
                                             <div class="mb-3">
-                                                <label class="form-label">{{ __('labels.country') }}</label>
+                                                <label class="form-label required">{{ __('labels.country') }}</label>
                                                 <select class="form-select" name="country" id="select-countries">
                                                 </select>
                                                 <input type="hidden" id="selected-country"
                                                     value="{{ !empty($store) && $store->country ? $store->country : '' }}" />
+                                                @error('country')
+                                                    <div class="text-danger mt-2">{{ $message }}</div>
+                                                @enderror
                                             </div>
                                             <div class="mb-3">
                                                 <label class="form-label required">{{ __('labels.address') }}</label>
                                                 <input type="text" class="form-control" name="address" id="address"
                                                     placeholder="{{ __('labels.enter_address') }}"
                                                     value="{{ old('address', $store->address ?? '') }}" />
+                                                @error('address')
+                                                    <div class="text-danger mt-2">{{ $message }}</div>
+                                                @enderror
                                             </div>
                                             <div class="mb-3">
-                                                <label class="form-label ">{{ __('labels.landmark') }}</label>
+                                                <label class="form-label required">{{ __('labels.landmark') }}</label>
                                                 <input type="text" class="form-control" name="landmark" id="landmark"
                                                     placeholder="{{ __('labels.enter_landmark') }}"
                                                     value="{{ old('landmark', $store->landmark ?? '') }}" />
+                                                @error('landmark')
+                                                    <div class="text-danger mt-2">{{ $message }}</div>
+                                                @enderror
                                             </div>
                                             <div class="mb-3">
-                                                <label class="form-label ">{{ __('labels.city') }}</label>
+                                                <label class="form-label required">{{ __('labels.city') }}</label>
                                                 <input type="text" class="form-control" name="city" id="city"
                                                     placeholder="{{ __('labels.enter_city') }}"
                                                     value="{{ old('city', $store->city ?? '') }}" />
+                                                @error('city')
+                                                    <div class="text-danger mt-2">{{ $message }}</div>
+                                                @enderror
                                             </div>
                                             <div class="mb-3">
-                                                <label class="form-label ">{{ __('labels.state') }}</label>
+                                                <label class="form-label required">{{ __('labels.state') }}</label>
                                                 <input type="text" class="form-control" name="state" id="state"
                                                     placeholder="{{ __('labels.enter_state') }}"
                                                     value="{{ old('state', $store->state ?? '') }}" />
+                                                @error('state')
+                                                    <div class="text-danger mt-2">{{ $message }}</div>
+                                                @enderror
                                             </div>
                                             <div class="mb-3">
-                                                <label class="form-label ">{{ __('labels.zipcode') }}</label>
+                                                <label class="form-label required">{{ __('labels.zipcode') }}</label>
                                                 <input type="text" class="form-control" name="zipcode" id="zipcode"
                                                     placeholder="{{ __('labels.enter_zipcode') }}"
                                                     value="{{ old('zipcode', $store->zipcode ?? '') }}" />
+                                                @error('zipcode')
+                                                    <div class="text-danger mt-2">{{ $message }}</div>
+                                                @enderror
                                             </div>
 
                                             <div class="mb-3">
@@ -181,46 +181,53 @@
                                                     name="contact_number" id="mobile"
                                                     placeholder="{{ __('labels.enter_mobile_number') }}"
                                                     value="{{ old('contact_number', $store->contact_number ?? '') }}" />
-                                            </div>
-
-                                             <!-- <div class="mb-3">
-                                                <label
-                                                    class="form-label required">{{ __('labels.store_phone') ?? __('labels.contact_number') ?? 'Store Phone' }}</label>
-                                                <input type="tel" class="form-control"
-                                                    name="contact_number" id="mobile"
-                                                    placeholder="{{ __('labels.enter_mobile_number') }}"
-                                                    value="{{ old('contact_number', $store->contact_number ?? '') }}" required />
                                                 @error('contact_number')
                                                     <div class="text-danger mt-2">{{ $message }}</div>
                                                 @enderror
-                                            </div> -->
+                                            </div>
 
                                             <div class="row">
                                                 <div class="col-md-6">
                                                     <div class="mb-3">
-                                                        <label class="form-label">{{ __('labels.latitude') }}</label>
+                                                        <label class="form-label required">{{ __('labels.latitude') }}</label>
                                                         <input type="text" class="form-control" name="latitude"
                                                             id="latitude"
                                                             placeholder="{{ __('labels.enter_latitude') }}"
                                                             value="{{ old('latitude', $store->latitude ?? '') }}" />
+                                                        @error('latitude')
+                                                            <div class="text-danger mt-2">{{ $message }}</div>
+                                                        @enderror
                                                     </div>
                                                 </div>
                                                 <div class="col-md-6">
                                                     <div class="mb-3">
-                                                        <label class="form-label">{{ __('labels.longitude') }}</label>
+                                                        <label class="form-label required">{{ __('labels.longitude') }}</label>
                                                         <input type="text" class="form-control" name="longitude"
                                                             id="longitude"
                                                             placeholder="{{ __('labels.enter_longitude') }}"
                                                             value="{{ old('longitude', $store->longitude ?? '') }}" />
+                                                        @error('longitude')
+                                                            <div class="text-danger mt-2">{{ $message }}</div>
+                                                        @enderror
                                                     </div>
                                                 </div>
                                             </div>
 
                                             <!-- Opening Hours Field & Weekly Schedule Builder -->
                                             <div class="mb-4">
-                                                <label class="form-label fw-bold" style="color: #0f172a; font-size: 15px;">{{ __('labels.opening_hours') }}</label>
-                                                <small class="text-muted d-block mb-2">Select operating hours below to customize store schedule:</small>
+                                                <label class="form-label required fw-bold" style="color: #0f172a; font-size: 15px;">{{ __('labels.opening_hours') }}</label>
+                                                <small class="text-muted d-block mb-2">Select operating hours below to customize store schedule (Open days require opening & closing times):</small>
                                                 
+                                                @error('timing')
+                                                    <div class="text-danger mb-2 small fw-semibold">{{ $message }}</div>
+                                                @enderror
+                                                @error('timing.*.open')
+                                                    <div class="text-danger mb-2 small fw-semibold">{{ $message }}</div>
+                                                @enderror
+                                                @error('timing.*.close')
+                                                    <div class="text-danger mb-2 small fw-semibold">{{ $message }}</div>
+                                                @enderror
+
                                                 <div class="card border p-3 shadow-sm" style="background-color: #ffffff; border-color: #cbd5e1 !important;">
                                                     <div class="table-responsive">
                                                         <table class="table table-sm table-hover align-middle mb-0">
@@ -258,10 +265,10 @@
                                                                 @foreach ($daysMap as $dayKey => $dayLabel)
                                                                     @php
                                                                         $dayConfig = $timingMap[$dayKey] ?? [];
-                                                                        $isClosed = isset($dayConfig['closed']) ? (bool)$dayConfig['closed'] : (isset($dayConfig['status']) && $dayConfig['status'] === 'closed');
+                                                                        $isClosed = isset($dayConfig['closed']) ? (bool)$dayConfig['closed'] : (isset($dayConfig['status']) && ($dayConfig['status'] === false || $dayConfig['status'] === '0' || $dayConfig['status'] === 'closed'));
                                                                         $isOpen = !$isClosed;
-                                                                        $openTime = $dayConfig['open'] ?? ($dayConfig['open_time'] ?? '08:00');
-                                                                        $closeTime = $dayConfig['close'] ?? ($dayConfig['close_time'] ?? '19:00');
+                                                                        $openTime = $isOpen ? ($dayConfig['open'] ?? ($dayConfig['open_time'] ?? '08:00')) : '';
+                                                                        $closeTime = $isOpen ? ($dayConfig['close'] ?? ($dayConfig['close_time'] ?? '19:00')) : '';
                                                                         $index = $loop->index;
                                                                     @endphp
                                                                     <tr>
@@ -271,16 +278,17 @@
                                                                         </td>
                                                                         <td style="padding: 10px; border-bottom: 1px solid #f1f5f9;">
                                                                             <div class="form-check form-switch mb-0">
+                                                                                <input type="hidden" name="timing[{{ $index }}][status]" id="status_input_{{ $dayKey }}" value="{{ $isOpen ? '1' : '0' }}">
                                                                                 <input type="hidden" name="timing[{{ $index }}][closed]" id="closed_input_{{ $dayKey }}" value="1" {{ $isOpen ? 'disabled' : '' }}>
                                                                                 <input class="form-check-input schedule-day-toggle" type="checkbox" id="day_toggle_{{ $index }}" data-day-key="{{ $dayKey }}" data-index="{{ $index }}" {{ $isOpen ? 'checked' : '' }}>
                                                                                 <label class="form-check-label small day-toggle-label" style="color: #0f172a; font-weight: 600;" for="day_toggle_{{ $index }}">{{ $isOpen ? 'Open' : 'Closed' }}</label>
                                                                             </div>
                                                                         </td>
                                                                         <td style="padding: 10px; border-bottom: 1px solid #f1f5f9;">
-                                                                            <input type="time" class="form-control form-control-sm schedule-time-start" name="timing[{{ $index }}][open]" id="open_input_{{ $dayKey }}" data-day-key="{{ $dayKey }}" value="{{ $openTime }}" {{ $isOpen ? '' : 'disabled' }}>
+                                                                            <input type="time" class="form-control form-control-sm schedule-time-start" name="timing[{{ $index }}][open]" id="open_input_{{ $dayKey }}" data-day-key="{{ $dayKey }}" value="{{ $openTime }}" {{ $isOpen ? 'required' : 'disabled' }}>
                                                                         </td>
                                                                         <td style="padding: 10px; border-bottom: 1px solid #f1f5f9;">
-                                                                            <input type="time" class="form-control form-control-sm schedule-time-end" name="timing[{{ $index }}][close]" id="close_input_{{ $dayKey }}" data-day-key="{{ $dayKey }}" value="{{ $closeTime }}" {{ $isOpen ? '' : 'disabled' }}>
+                                                                            <input type="time" class="form-control form-control-sm schedule-time-end" name="timing[{{ $index }}][close]" id="close_input_{{ $dayKey }}" data-day-key="{{ $dayKey }}" value="{{ $closeTime }}" {{ $isOpen ? 'required' : 'disabled' }}>
                                                                         </td>
                                                                     </tr>
                                                                 @endforeach
@@ -794,8 +802,40 @@
         }
 
         /* Additional styles for the city selector inside map */
-        #city-selector-card gmp-place-autocomplete {
-            width: 100%;
+        #city-selector-card {
+            background-color: #ffffff !important;
+            color: #1e293b !important;
+        }
+
+        #city-selector-card p {
+            color: #1e293b !important;
+        }
+
+        #city-selector-card gmp-place-autocomplete,
+        #city-selector-card place-autocomplete-input,
+        #place-autocomplete-input {
+            width: 100% !important;
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            --gmp-color-surface: #ffffff !important;
+            --gmp-color-on-surface: #0f172a !important;
+            --gmp-color-on-surface-variant: #64748b !important;
+        }
+
+        .pac-container {
+            background-color: #ffffff !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 8px !important;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1) !important;
+            z-index: 99999 !important;
+        }
+
+        .pac-item {
+            color: #1e293b !important;
+        }
+
+        .pac-item .pac-item-query {
+            color: #0f172a !important;
         }
 
         #infowindow-content .title {
@@ -900,21 +940,40 @@
             function updateTimingToggle() {
                 scheduleToggles.forEach(toggle => {
                     const dayKey = toggle.getAttribute('data-day-key');
+                    const statusInput = document.getElementById(`status_input_${dayKey}`);
                     const closedInput = document.getElementById(`closed_input_${dayKey}`);
                     const openInput = document.getElementById(`open_input_${dayKey}`);
                     const closeInput = document.getElementById(`close_input_${dayKey}`);
                     const label = toggle.nextElementSibling;
 
                     if (toggle.checked) {
+                        if (statusInput) statusInput.value = '1';
                         if (closedInput) closedInput.disabled = true;
                         if (label) label.textContent = 'Open';
-                        if (openInput) openInput.disabled = false;
-                        if (closeInput) closeInput.disabled = false;
+                        if (openInput) {
+                            openInput.disabled = false;
+                            openInput.required = true;
+                            if (!openInput.value) openInput.value = '08:00';
+                        }
+                        if (closeInput) {
+                            closeInput.disabled = false;
+                            closeInput.required = true;
+                            if (!closeInput.value) closeInput.value = '19:00';
+                        }
                     } else {
+                        if (statusInput) statusInput.value = '0';
                         if (closedInput) closedInput.disabled = false;
                         if (label) label.textContent = 'Closed';
-                        if (openInput) openInput.disabled = true;
-                        if (closeInput) closeInput.disabled = true;
+                        if (openInput) {
+                            openInput.disabled = true;
+                            openInput.required = false;
+                            openInput.value = '';
+                        }
+                        if (closeInput) {
+                            closeInput.disabled = true;
+                            closeInput.required = false;
+                            closeInput.value = '';
+                        }
                     }
                 });
             }

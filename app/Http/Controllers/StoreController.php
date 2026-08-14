@@ -308,7 +308,6 @@ class StoreController extends Controller
             // Pre-check subscription usage for store_limit only when multivendor
             if ($error = $this->ensureCanUseOrError($seller->id, SubscriptionPlanKeyEnum::STORE_LIMIT())) {
                 DB::rollBack();
-                dd($error);
                 return $error;
             }
 
