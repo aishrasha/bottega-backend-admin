@@ -117,9 +117,11 @@ class SellerStoreApiController extends Controller
             if (!$seller) {
                 return ApiResponseType::sendJsonResponse(false, __('labels.seller_not_found'), null, 404);
             }
-            // Pre-check subscription usage for store_limit (multivendor only)
-            if ($error = $this->ensureCanUseOrError($seller->id, SubscriptionPlanKeyEnum::STORE_LIMIT())) {
-                return $error;
+            if($request->autosave && !$request->autostore_id){
+                // Pre-check subscription usage for store_limit (multivendor only)
+                if ($error = $this->ensureCanUseOrError($seller->id, SubscriptionPlanKeyEnum::STORE_LIMIT())) {
+                    return $error;
+                }
             }
             $store = $this->storeService->createForSeller($request, $seller);
 
