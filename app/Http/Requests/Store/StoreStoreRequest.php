@@ -34,7 +34,7 @@ class StoreStoreRequest extends FormRequest
         }
 
         // 1. Process timing array (opening hours)
-        if ($this->has('timing')) {
+        /*if ($this->has('timing')) {
             $timing = $this->input('timing');
             if (is_string($timing)) {
                 $decoded = json_decode($timing, true);
@@ -129,6 +129,107 @@ class StoreStoreRequest extends FormRequest
                 }
                 $this->merge(['time_slots' => $formattedSlots]);
             }
+        }*/
+        // Process timing and available_timing arrays
+        foreach (['timing', 'available_days'] as $timingKey) {
+            if (!$this->has($timingKey)) {
+                continue;
+            }
+
+            $timing = $this->input($timingKey);
+
+            if (is_string($timing)) {
+                $decoded = json_decode($timing, true);
+
+                if (is_array($decoded)) {
+                    $timing = $decoded;
+                }
+            }
+
+            if (!is_array($timing)) {
+                continue;
+            }
+
+            $allDays = [
+                'monday',
+                'tuesday',
+                'wednesday',
+                'thursday',
+                'friday',
+                'saturday',
+                'sunday'
+            ];
+
+            $passedDaysMap = [];
+
+            foreach ($timing as $key => $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+
+                $dayName = strtolower(
+                    trim($item['day'] ?? (is_string($key) ? $key : ''))
+                );
+
+                if ($dayName) {
+                    $passedDaysMap[$dayName] = $item;
+                }
+            }
+
+            $formattedTiming = [];
+
+            foreach ($allDays as $dayKey) {
+                if (isset($passedDaysMap[$dayKey])) {
+                    $item = $passedDaysMap[$dayKey];
+
+                    $rawStatus = $item['status'] ?? null;
+
+                    $isClosed =
+                        !empty($item['closed']) ||
+                        $rawStatus === false ||
+                        $rawStatus === 'false' ||
+                        $rawStatus === 'closed' ||
+                        $rawStatus === 0 ||
+                        $rawStatus === '0';
+
+                    $statusBool = !$isClosed;
+
+                    $openVal = isset($item['open'])
+                        ? trim((string) $item['open'])
+                        : (
+                            isset($item['open_time'])
+                                ? trim((string) $item['open_time'])
+                                : ''
+                        );
+
+                    $closeVal = isset($item['close'])
+                        ? trim((string) $item['close'])
+                        : (
+                            isset($item['close_time'])
+                                ? trim((string) $item['close_time'])
+                                : ''
+                        );
+
+                    $formattedTiming[] = [
+                        'day' => $dayKey,
+                        'status' => $statusBool,
+                        'open' => $openVal,
+                        'close' => $closeVal,
+                    ];
+                } else {
+                    // Any day not passed in request is automatically marked as closed
+                    $formattedTiming[] = [
+                        'day' => $dayKey,
+                        'status' => false,
+                        'open' => '',
+                        'close' => '',
+                    ];
+                }
+            }
+
+            $this->merge([
+                $timingKey => $formattedTiming
+            ]);
         }
     }
 
@@ -225,53 +326,16 @@ class StoreStoreRequest extends FormRequest
             'timing' => 'required|array|min:1',
             'timing.*.day' => 'required|string',
             'timing.*.status' => 'required|boolean',
-            'timing.*.open' => [
-                'nullable',
-                'string',
-                function ($attribute, $value, $fail) {
-                    preg_match('/timing\.(\d+)\.open/', $attribute, $matches);
-                    $index = $matches[1] ?? null;
-                    if ($index !== null) {
-                        $timingArray = $this->input('timing');
-                        $item = $timingArray[$index] ?? null;
-                        if (is_array($item)) {
-                            $statusBool = !empty($item['status']);
-                            $val = trim((string)$value);
-                            if ($statusBool && $val === '') {
-                                $fail('Opening time is required when status is true.');
-                            }
-                            if (!$statusBool && $val !== '') {
-                                $fail('Opening time must be empty when status is false.');
-                            }
-                        }
-                    }
-                }
-            ],
-            'timing.*.close' => [
-                'nullable',
-                'string',
-                function ($attribute, $value, $fail) {
-                    preg_match('/timing\.(\d+)\.close/', $attribute, $matches);
-                    $index = $matches[1] ?? null;
-                    if ($index !== null) {
-                        $timingArray = $this->input('timing');
-                        $item = $timingArray[$index] ?? null;
-                        if (is_array($item)) {
-                            $statusBool = !empty($item['status']);
-                            $val = trim((string)$value);
-                            if ($statusBool && $val === '') {
-                                $fail('Closing time is required when status is true.');
-                            }
-                            if (!$statusBool && $val !== '') {
-                                $fail('Closing time must be empty when status is false.');
-                            }
-                        }
-                    }
-                }
-            ],
+            'timing.*.open' => $this->timingOpenRule('timing'),
+            'timing.*.close' =>  $this->timingCloseRule('timing'),
+            // 'available_days' => 'required|array|min:1',
+            // 'available_days.*' => 'required|string',
             'available_days' => 'required|array|min:1',
-            'available_days.*' => 'required|string',
-            'time_slots' => 'required|array|min:1',
+            'available_days.*.day' => 'required|string',
+            'available_days.*.status' => 'required|boolean',
+            'available_days.*.open' => $this->timingOpenRule('available_days'),
+            'available_days.*.close' => $this->timingCloseRule('available_days'),
+            // 'time_slots' => 'required|array|min:1',
             'store_logo' => 'required|image|mimes:jpeg,png,jpg,webp|max:1024',
             'category_id'         => 'required|integer',
             'description'          => 'nullable|string|max:150',
@@ -314,6 +378,68 @@ class StoreStoreRequest extends FormRequest
             'city.min' => 'please add correct city',
             'zipcode.required' => 'please add correct zipcode',
             'zipcode.regex' => 'please add correct zipcode',
+        ];
+    }
+
+    private function timingOpenRule(string $timingKey): array
+    {
+        return [
+            'nullable',
+            'string',
+            function ($attribute, $value, $fail) use ($timingKey) {
+                preg_match('/' . preg_quote($timingKey, '/') . '\.(\d+)\.open/', $attribute, $matches);
+
+                $index = $matches[1] ?? null;
+
+                if ($index !== null) {
+                    $timingArray = $this->input($timingKey);
+                    $item = $timingArray[$index] ?? null;
+
+                    if (is_array($item)) {
+                        $statusBool = !empty($item['status']);
+                        $val = trim((string) $value);
+
+                        if ($statusBool && $val === '') {
+                            $fail('Opening time is required when status is true.');
+                        }
+
+                        if (!$statusBool && $val !== '') {
+                            $fail('Opening time must be empty when status is false.');
+                        }
+                    }
+                }
+            },
+        ];
+    }
+
+    private function timingCloseRule(string $timingKey): array
+    {
+        return [
+            'nullable',
+            'string',
+            function ($attribute, $value, $fail) use ($timingKey) {
+                preg_match('/' . preg_quote($timingKey, '/') . '\.(\d+)\.close/', $attribute, $matches);
+
+                $index = $matches[1] ?? null;
+
+                if ($index !== null) {
+                    $timingArray = $this->input($timingKey);
+                    $item = $timingArray[$index] ?? null;
+
+                    if (is_array($item)) {
+                        $statusBool = !empty($item['status']);
+                        $val = trim((string) $value);
+
+                        if ($statusBool && $val === '') {
+                            $fail('Closing time is required when status is true.');
+                        }
+
+                        if (!$statusBool && $val !== '') {
+                            $fail('Closing time must be empty when status is false.');
+                        }
+                    }
+                }
+            },
         ];
     }
 }
