@@ -25,6 +25,9 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use App\Models\SubscriptionTransaction;
 use App\Models\SellerSubscription;
+use App\Models\Store;
+use Stripe\Account;
+use Stripe\AccountLink;
 use Stripe\PaymentIntent;
 use Stripe\Refund;
 use Stripe\Stripe;
@@ -40,9 +43,34 @@ class StripeController extends Controller
     public function __construct(SettingService $settingService)
     {
         $setting = $settingService->getSettingByVariable(SettingTypeEnum::PAYMENT());
-        $this->secretKey = $setting->value['stripeSecretKey'] ?? "";
-        $this->webhookSecret = $setting->value['stripeWebhookSecretKey'] ?? "";
-        $this->publishableKey = $setting->value['stripePublishableKey'] ?? "";
+
+        $secret = !empty($setting->value['stripeSecretKey'] ?? null)
+            ? $setting->value['stripeSecretKey']
+            : env('STRIPE_SECRET_KEY', '');
+
+        $publishable = !empty($setting->value['stripePublishableKey'] ?? null)
+            ? $setting->value['stripePublishableKey']
+            : env('STRIPE_PUBLISHABLE_KEY', '');
+
+        $webhook = !empty($setting->value['stripeWebhookSecretKey'] ?? null)
+            ? $setting->value['stripeWebhookSecretKey']
+            : env('STRIPE_WEBHOOK_SECRET', '');
+
+        // Auto-fix if Secret Key and Publishable Key were accidentally swapped in Admin Panel or .env
+        $cleanSecret = trim((string)$secret);
+        $cleanPublishable = trim((string)$publishable);
+
+        if (str_starts_with($cleanSecret, 'pk_') || str_starts_with($cleanPublishable, 'sk_') || str_starts_with($cleanPublishable, 'rk_')) {
+            if (str_starts_with($cleanPublishable, 'sk_') || str_starts_with($cleanPublishable, 'rk_')) {
+                $temp = $cleanSecret;
+                $cleanSecret = $cleanPublishable;
+                $cleanPublishable = $temp;
+            }
+        }
+
+        $this->secretKey = $cleanSecret;
+        $this->publishableKey = $cleanPublishable;
+        $this->webhookSecret = trim((string)$webhook);
     }
 
     public function createOrderPaymentIntent(Request $request): JsonResponse
@@ -51,17 +79,35 @@ class StripeController extends Controller
             $request->validate([
                 'amount' => 'required|numeric|min:1',
                 'currency' => 'nullable|string|size:3',
+                'store_id' => 'nullable|exists:stores,id',
+                'application_fee' => 'nullable|numeric|min:0',
             ]);
             Stripe::setApiKey($this->secretKey);
 
-            $paymentIntent = PaymentIntent::create([
-                'amount' => $request->amount * 100, // amount in cents (₹100 = 10000)
+            $intentData = [
+                'amount' => (int)round($request->amount * 100), // amount in cents
                 'currency' => $request->currency ?? 'usd',
                 'metadata' => [
                     'user_id' => auth()->id(),
-                    'type' => 'order_payment', // Specify wallet recharge
+                    'type' => 'order_payment',
                 ],
-            ]);
+            ];
+
+            // Route payout to store's Stripe Connect Account (stripe_number)
+            if ($request->filled('store_id')) {
+                $store = Store::find($request->store_id);
+                if ($store && !empty($store->stripe_number)) {
+                    $intentData['transfer_data'] = [
+                        'destination' => $store->stripe_number,
+                    ];
+                    if ($request->filled('application_fee')) {
+                        $intentData['application_fee_amount'] = (int)round($request->application_fee * 100);
+                    }
+                    $intentData['metadata']['store_id'] = (string)$store->id;
+                }
+            }
+
+            $paymentIntent = PaymentIntent::create($intentData);
 
             return ApiResponseType::sendJsonResponse(
                 success: true,
@@ -294,6 +340,10 @@ class StripeController extends Controller
     private function handleWebhookEvent(object $event, string $paymentType, object $data, $transaction): void
     {
         switch ($event->type) {
+            case 'account.updated':
+                $this->handleAccountUpdated($data);
+                break;
+
             case 'payment_intent.succeeded':
                 $this->handlePaymentSucceeded(paymentType: $paymentType, data: $data, transaction: $transaction);
                 break;
@@ -493,6 +543,569 @@ class StripeController extends Controller
                 'success' => false,
                 'message' => $e->getMessage(),
             ];
+        }
+    }
+
+    /**
+     * 1. Create a Stripe Connect Express Account for a Store / Seller
+     */
+    public function createConnectAccount(Request $request): JsonResponse
+    {
+        try {
+            $user = auth()->user();
+            $seller = $user?->seller();
+
+            if (!$seller) {
+                return ApiResponseType::sendJsonResponse(
+                    success: false,
+                    message: 'Unauthorized: Seller profile not found',
+                    data: null
+                );
+            }
+
+            $storeId = $request->input('store_id');
+            $store = null;
+
+            if ($storeId) {
+                $store = Store::where('id', $storeId)->where('seller_id', $seller->id)->first();
+                if (!$store) {
+                    return ApiResponseType::sendJsonResponse(
+                        success: false,
+                        message: 'Unauthorized store access: This store does not belong to you',
+                        data: null
+                    );
+                }
+            } else {
+                $store = Store::where('seller_id', $seller->id)->first();
+            }
+
+            if (!$store) {
+                return ApiResponseType::sendJsonResponse(
+                    success: false,
+                    message: 'No store found to connect with Stripe',
+                    data: null
+                );
+            }
+
+            Stripe::setApiKey($this->secretKey);
+
+            // Create Express Account on Stripe if stripe_number is empty
+            if (empty($store->stripe_number)) {
+                $countryIso2 = $this->resolveIso2Country($request->input('country'), $store);
+                $accountParams = [
+                    'type' => 'express',
+                    'country' => $countryIso2,
+                    'capabilities' => [
+                        'card_payments' => ['requested' => true],
+                        'transfers' => ['requested' => true],
+                    ],
+                    'metadata' => [
+                        'store_id' => (string)$store->id,
+                        'seller_id' => (string)$store->seller_id,
+                        'user_id' => (string)($user->id ?? ''),
+                    ],
+                ];
+
+                $email = $this->resolveValidEmail($store, $user);
+                if (!empty($email)) {
+                    $accountParams['email'] = $email;
+                }
+
+                try {
+                    $account = Account::create($accountParams);
+                } catch (\Stripe\Exception\InvalidRequestException $e) {
+                    if (str_contains(strtolower($e->getMessage()), 'cannot be created by platforms')) {
+                        $accountParams['country'] = 'AU';
+                        $account = Account::create($accountParams);
+                    } else {
+                        throw $e;
+                    }
+                }
+
+                // Save generated Stripe Account ID into store's stripe_number field
+                $store->stripe_number = $account->id;
+                $store->save();
+            }
+
+            return ApiResponseType::sendJsonResponse(
+                success: true,
+                message: 'Stripe Connect account created successfully',
+                data: [
+                    'account_id' => $store->stripe_number,
+                    'store_id' => $store->id,
+                ]
+            );
+        } catch (Exception $e) {
+            return ApiResponseType::sendJsonResponse(
+                success: false,
+                message: $e->getMessage(),
+                data: null
+            );
+        }
+    }
+
+    /**
+     * 2. Generate Onboarding Link for Seller / Store KYC Verification
+     */
+    public function createAccountOnboardingLink(Request $request): JsonResponse
+    {
+        try {
+            $user = auth()->user();
+            $seller = $user?->seller();
+
+            if (!$seller) {
+                return ApiResponseType::sendJsonResponse(
+                    success: false,
+                    message: 'Unauthorized: Seller profile not found',
+                    data: null
+                );
+            }
+
+            $storeId = $request->input('store_id');
+            $store = null;
+
+            if ($storeId) {
+                $store = Store::where('id', $storeId)->where('seller_id', $seller->id)->first();
+                if (!$store) {
+                    return ApiResponseType::sendJsonResponse(
+                        success: false,
+                        message: 'Unauthorized store access: This store does not belong to you',
+                        data: null
+                    );
+                }
+            } else {
+                $store = Store::where('seller_id', $seller->id)->first();
+            }
+
+            if (!$store) {
+                return ApiResponseType::sendJsonResponse(
+                    success: false,
+                    message: 'No store found to connect with Stripe',
+                    data: null
+                );
+            }
+
+            Stripe::setApiKey($this->secretKey);
+
+            // If stripe_number exists, query live Stripe Account to check if details are submitted / connected
+            if (!empty($store->stripe_number)) {
+                try {
+                    $account = Account::retrieve($store->stripe_number);
+                    if (!empty($account->details_submitted) || !empty($account->payouts_enabled)) {
+                        // Automatically sync metadata
+                        $metadata = is_array($store->metadata) ? $store->metadata : (json_decode($store->metadata ?? '{}', true) ?: []);
+                        $metadata['stripe_payouts_enabled'] = true;
+                        $store->metadata = $metadata;
+                        $store->save();
+
+                        $loginLink = Account::createLoginLink($store->stripe_number);
+                        return ApiResponseType::sendJsonResponse(
+                            success: true,
+                            message: 'Store is already connected to Stripe Express',
+                            data: [
+                                'is_connected' => true,
+                                'stripe_number' => $store->stripe_number,
+                                'dashboard_url' => $loginLink->url,
+                                'onboarding_url' => null,
+                                'url' => $loginLink->url,
+                            ]
+                        );
+                    }
+                } catch (\Exception $e) {
+                    // Onboarding not finished yet on Stripe -> proceed to generate onboarding link
+                }
+            }
+
+            if (empty($store->stripe_number)) {
+                $countryIso2 = $this->resolveIso2Country($request->input('country'), $store);
+                $accountParams = [
+                    'type' => 'express',
+                    'country' => $countryIso2,
+                    'capabilities' => [
+                        'card_payments' => ['requested' => true],
+                        'transfers' => ['requested' => true],
+                    ],
+                    'metadata' => [
+                        'store_id' => (string)$store->id,
+                        'seller_id' => (string)$store->seller_id,
+                    ],
+                ];
+
+                $email = $this->resolveValidEmail($store, $user);
+                if (!empty($email)) {
+                    $accountParams['email'] = $email;
+                }
+
+                try {
+                    $account = Account::create($accountParams);
+                } catch (\Stripe\Exception\InvalidRequestException $e) {
+                    if (str_contains(strtolower($e->getMessage()), 'cannot be created by platforms')) {
+                        $accountParams['country'] = 'AU';
+                        $account = Account::create($accountParams);
+                    } else {
+                        throw $e;
+                    }
+                }
+                $store->stripe_number = $account->id;
+                $store->save();
+            }
+
+            $stripeAccountId = $store->stripe_number;
+
+            $refreshUrl = $request->input('refresh_url', config('app.url') . '/seller/stores');
+            $returnUrl = $request->input('return_url', config('app.url') . '/seller/stores');
+
+            // Generate hosted onboarding link
+            $accountLink = AccountLink::create([
+                'account' => $stripeAccountId,
+                'refresh_url' => $refreshUrl,
+                'return_url' => $returnUrl,
+                'type' => 'account_onboarding',
+            ]);
+
+            return ApiResponseType::sendJsonResponse(
+                success: true,
+                message: 'Onboarding URL generated successfully',
+                data: [
+                    'is_connected' => false,
+                    'stripe_number' => $stripeAccountId,
+                    'dashboard_url' => null,
+                    'onboarding_url' => $accountLink->url,
+                    'url' => $accountLink->url,
+                ]
+            );
+        } catch (Exception $e) {
+            return ApiResponseType::sendJsonResponse(
+                success: false,
+                message: $e->getMessage(),
+                data: null
+            );
+        }
+    }
+
+    /**
+     * 3. Create Login Link for Seller / Store to Access Payout Dashboard
+     */
+    public function createExpressLoginLink(Request $request): JsonResponse
+    {
+        try {
+            $user = auth()->user();
+            $seller = $user?->seller();
+
+            if (!$seller) {
+                return ApiResponseType::sendJsonResponse(
+                    success: false,
+                    message: 'Unauthorized: Seller profile not found',
+                    data: null
+                );
+            }
+
+            $storeId = $request->input('store_id');
+            $store = null;
+
+            if ($storeId) {
+                $store = Store::where('id', $storeId)->where('seller_id', $seller->id)->first();
+                if (!$store) {
+                    return ApiResponseType::sendJsonResponse(
+                        success: false,
+                        message: 'Unauthorized store access: This store does not belong to you',
+                        data: null
+                    );
+                }
+            } else {
+                $store = Store::where('seller_id', $seller->id)->first();
+            }
+
+            $stripeAccountId = $store->stripe_number ?? null;
+
+            if (empty($stripeAccountId)) {
+                return ApiResponseType::sendJsonResponse(
+                    success: false,
+                    message: 'Stripe Connect account not set up for this store.',
+                    data: null
+                );
+            }
+
+            Stripe::setApiKey($this->secretKey);
+
+            // Create login link for Express Dashboard
+            $loginLink = Account::createLoginLink($stripeAccountId);
+
+            return ApiResponseType::sendJsonResponse(
+                success: true,
+                message: 'Login link created successfully',
+                data: ['url' => $loginLink->url]
+            );
+        } catch (Exception $e) {
+            return ApiResponseType::sendJsonResponse(
+                success: false,
+                message: $e->getMessage(),
+                data: null
+            );
+        }
+    }
+
+    /**
+     * Alias for store-specific connect account creation
+     */
+    public function createStoreConnectAccount(Request $request): JsonResponse
+    {
+        return $this->createConnectAccount($request);
+    }
+
+    /**
+     * Alias for store-specific login link creation
+     */
+    public function createStoreLoginLink(Request $request): JsonResponse
+    {
+        return $this->createExpressLoginLink($request);
+    }
+
+    /**
+     * Update Store / Seller status in Database when Stripe completes KYC
+     */
+    private function handleAccountUpdated(object $account): void
+    {
+        $stripeAccountId = $account->id;
+        $store = Store::where('stripe_number', $stripeAccountId)->first();
+
+        if ($store) {
+            $payoutsEnabled = $account->payouts_enabled ?? false;
+            $chargesEnabled = $account->charges_enabled ?? false;
+            $detailsSubmitted = $account->details_submitted ?? false;
+
+            $metadata = $store->metadata ?? [];
+            $metadata['stripe_payouts_enabled'] = $payoutsEnabled;
+            $metadata['stripe_charges_enabled'] = $chargesEnabled;
+            $metadata['stripe_details_submitted'] = $detailsSubmitted;
+
+            $store->metadata = $metadata;
+            $store->save();
+
+            Log::info("Store stripe_number {$stripeAccountId} updated: payouts_enabled={$payoutsEnabled}");
+        }
+    }
+
+    /**
+     * Handle return redirect after Stripe onboarding
+     */
+    public function handleConnectReturn(Request $request): JsonResponse
+    {
+        $storeId = $request->input('store_id');
+        $store = Store::find($storeId);
+
+        if ($store && !empty($store->stripe_number)) {
+            try {
+                Stripe::setApiKey($this->secretKey);
+                $account = Account::retrieve($store->stripe_number);
+
+                $metadata = $store->metadata ?? [];
+                $metadata['stripe_payouts_enabled'] = $account->payouts_enabled ?? false;
+                $metadata['stripe_charges_enabled'] = $account->charges_enabled ?? false;
+                $metadata['stripe_details_submitted'] = $account->details_submitted ?? false;
+                $store->metadata = $metadata;
+                $store->save();
+            } catch (\Exception $e) {
+                Log::error('Error retrieving Stripe account on return: ' . $e->getMessage());
+            }
+        }
+
+        return ApiResponseType::sendJsonResponse(
+            success: true,
+            message: 'Stripe Connect Express onboarding completed successfully!',
+            data: [
+                'store_id' => $storeId,
+                'stripe_number' => $store->stripe_number ?? null,
+                'payouts_enabled' => $store->metadata['stripe_payouts_enabled'] ?? false,
+            ]
+        );
+    }
+
+    /**
+     * Handle reauth redirect if link expires
+     */
+    public function handleConnectReauth(Request $request): JsonResponse
+    {
+        return $this->createAccountOnboardingLink($request);
+    }
+
+    /**
+     * Resolve 2-letter ISO country code for Stripe Connect account creation
+     */
+    private function resolveIso2Country(?string $requestCountry, ?Store $store): string
+    {
+        $supportedCountries = [
+            'AT', 'AU', 'BE', 'BG', 'BR', 'CA', 'CH', 'CY', 'CZ', 'DE',
+            'DK', 'EE', 'ES', 'FI', 'FR', 'GB', 'GR', 'HK', 'HR', 'HU',
+            'IE', 'IN', 'IT', 'JP', 'LT', 'LU', 'LV', 'MT', 'MX', 'MY',
+            'NL', 'NO', 'NZ', 'PL', 'PT', 'RO', 'SE', 'SG', 'SI', 'SK',
+            'TH', 'US'
+        ];
+
+        $candidate = null;
+
+        // 1. If explicit 2-letter country code passed in request
+        if (!empty($requestCountry) && strlen(trim($requestCountry)) === 2) {
+            $candidate = strtoupper(trim($requestCountry));
+        } elseif ($store) {
+            $countryName = $store->country ? trim((string)$store->country) : '';
+            $countryCode = $store->country_code ? trim((string)$store->country_code) : '';
+
+            // 2. Try looking up in countries table ONLY IF countryName or countryCode is not empty
+            if (!empty($countryName) || !empty($countryCode)) {
+                $foundCountry = \App\Models\Country::query()
+                    ->when(!empty($countryName), fn($q) => $q->where('name', $countryName))
+                    ->when(empty($countryName) && !empty($countryCode), fn($q) => $q->where('phonecode', $countryCode))
+                    ->first();
+
+                if ($foundCountry && !empty($foundCountry->iso2)) {
+                    $candidate = strtoupper(trim($foundCountry->iso2));
+                }
+            }
+
+            if (!$candidate && !empty($countryCode) && strlen($countryCode) === 2 && !is_numeric($countryCode)) {
+                $candidate = strtoupper($countryCode);
+            }
+        }
+
+        // Stripe Connect cross-border rule: IN connected accounts cannot be created by AU platform accounts
+        if ($candidate === 'IN') {
+            $candidate = 'AU';
+        }
+
+        $finalCountry = ($candidate && in_array($candidate, $supportedCountries, true)) ? $candidate : 'AU';
+
+        Log::info('Stripe Connect resolveIso2Country debug:', [
+            'store_id' => $store->id ?? null,
+            'store_country' => $store->country ?? null,
+            'store_country_code' => $store->country_code ?? null,
+            'resolved_candidate' => $candidate,
+            'final_country' => $finalCountry,
+        ]);
+
+        return $finalCountry;
+    }
+
+    /**
+     * Resolve valid email address for Stripe Account creation
+     */
+    private function resolveValidEmail(?Store $store, ?object $user): ?string
+    {
+        $storeEmail = $store ? trim((string)$store->contact_email) : '';
+        if (!empty($storeEmail) && filter_var($storeEmail, FILTER_VALIDATE_EMAIL)) {
+            return $storeEmail;
+        }
+
+        $userEmail = $user ? trim((string)$user->email) : '';
+        if (!empty($userEmail) && filter_var($userEmail, FILTER_VALIDATE_EMAIL)) {
+            return $userEmail;
+        }
+
+        return null;
+    }
+
+    /**
+     * Web redirect for seller Stripe Connect onboarding (IBAN & KYC)
+     */
+    public function redirectToConnectOnboarding(Request $request, int $id)
+    {
+        try {
+            $user = auth()->user();
+            $store = Store::findOrFail($id);
+
+            $seller = $user?->seller();
+            if ($seller && (int)$store->seller_id !== (int)$seller->id) {
+                return redirect()->back()->with('error', 'Unauthorized store access.');
+            }
+
+            Stripe::setApiKey($this->secretKey);
+
+            if (!empty($store->stripe_number)) {
+                try {
+                    $account = Account::retrieve($store->stripe_number);
+                    if (!empty($account->details_submitted) || !empty($account->payouts_enabled)) {
+                        $metadata = is_array($store->metadata) ? $store->metadata : (json_decode($store->metadata ?? '{}', true) ?: []);
+                        $metadata['stripe_payouts_enabled'] = true;
+                        $store->metadata = $metadata;
+                        $store->save();
+
+                        return $this->redirectToConnectDashboard($request, $id);
+                    }
+                } catch (\Exception $e) {
+                }
+            }
+
+            if (empty($store->stripe_number)) {
+                $countryIso2 = $this->resolveIso2Country($request->input('country'), $store);
+                $accountParams = [
+                    'type' => 'express',
+                    'country' => $countryIso2,
+                    'capabilities' => [
+                        'card_payments' => ['requested' => true],
+                        'transfers' => ['requested' => true],
+                    ],
+                    'metadata' => [
+                        'store_id' => (string)$store->id,
+                        'seller_id' => (string)$store->seller_id,
+                    ],
+                ];
+
+                $email = $this->resolveValidEmail($store, $user);
+                if (!empty($email)) {
+                    $accountParams['email'] = $email;
+                }
+
+                try {
+                    $account = Account::create($accountParams);
+                } catch (\Stripe\Exception\InvalidRequestException $e) {
+                    if (str_contains(strtolower($e->getMessage()), 'cannot be created by platforms')) {
+                        $accountParams['country'] = 'AU';
+                        $account = Account::create($accountParams);
+                    } else {
+                        throw $e;
+                    }
+                }
+                $store->stripe_number = $account->id;
+                $store->save();
+            }
+
+            $accountLink = AccountLink::create([
+                'account' => $store->stripe_number,
+                'refresh_url' => route('seller.stores.stripe.onboarding', $store->id),
+                'return_url' => route('seller.stores.configuration', $store->id),
+                'type' => 'account_onboarding',
+            ]);
+
+            return redirect()->away($accountLink->url);
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', 'Stripe Connect Error: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Web redirect for seller Stripe Express Payout Dashboard
+     */
+    public function redirectToConnectDashboard(Request $request, int $id)
+    {
+        try {
+            $user = auth()->user();
+            $store = Store::findOrFail($id);
+
+            $seller = $user?->seller();
+            if ($seller && (int)$store->seller_id !== (int)$seller->id) {
+                return redirect()->back()->with('error', 'Unauthorized store access.');
+            }
+
+            if (empty($store->stripe_number)) {
+                return redirect()->back()->with('error', 'Stripe Connect account not created yet.');
+            }
+
+            Stripe::setApiKey($this->secretKey);
+            $loginLink = Account::createLoginLink($store->stripe_number);
+
+            return redirect()->away($loginLink->url);
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', 'Stripe Connect Error: ' . $e->getMessage());
         }
     }
 }

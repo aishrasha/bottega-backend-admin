@@ -262,6 +262,13 @@ Route::post('stripe/create-order', [StripeController::class, 'createOrderPayment
 Route::post('stripe/webhook', [StripeController::class, 'handleWebhook'])->name('stripe.webhook');
 Route::post('stripe/refund-payment', [StripeController::class, 'refundPayment']);
 
+// Stripe Connect Express API (Primary endpoints)
+Route::post('stripe/connect/onboarding-link', [StripeController::class, 'createAccountOnboardingLink'])->middleware('auth:sanctum');
+Route::get('stripe/connect/login-link', [StripeController::class, 'createExpressLoginLink'])->middleware('auth:sanctum');
+// Route::post('stripe/connect/account', [StripeController::class, 'createConnectAccount'])->middleware('auth:sanctum');
+// Route::get('stripe/connect/return', [StripeController::class, 'handleConnectReturn'])->name('stripe.connect.return');
+// Route::get('stripe/connect/reauth', [StripeController::class, 'handleConnectReauth'])->name('stripe.connect.reauth');
+
 // paystack routes
 Route::post('paystack/create-order', [PaystackController::class, 'createOrderPaymentIntent'])->middleware('auth:sanctum');
 Route::post('paystack/webhook', [PaystackController::class, 'handleWebhook'])->name('paystack.webhook');

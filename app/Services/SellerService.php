@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\SpatieMediaCollectionName;
+use App\Enums\Store\StoreVerificationStatusEnum;
+use App\Enums\Store\StoreVisibilityStatusEnum;
 use App\Events\Seller\SellerRegistered;
 use App\Models\Country;
 use App\Models\Seller;
@@ -137,12 +139,12 @@ class SellerService
     {
         $storeName = $data['name'] ?? $data['store_name'] ?? '';
 
-        $verificationStatus = !empty($data['verification_status']) ? $data['verification_status'] : 'not_approved';
+        $verificationStatus = !empty($data['verification_status']) ? $data['verification_status'] : StoreVerificationStatusEnum::NOT_APPROVED();
         if ($verificationStatus instanceof \BackedEnum) {
             $verificationStatus = $verificationStatus->value;
         }
 
-        $visibilityStatus = !empty($data['visibility_status']) ? $data['visibility_status'] : 'draft';
+        $visibilityStatus = !empty($data['visibility_status']) ? $data['visibility_status'] : StoreVisibilityStatusEnum::DRAFT();
         if ($visibilityStatus instanceof \BackedEnum) {
             $visibilityStatus = $visibilityStatus->value;
         }

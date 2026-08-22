@@ -42,6 +42,7 @@ class Store extends Model implements HasMedia
         'description',
         'short_description',
         'timing',
+        'store_timing',
         'available_days',
         'time_slots',
         'address_proof',

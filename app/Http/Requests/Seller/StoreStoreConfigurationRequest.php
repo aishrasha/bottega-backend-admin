@@ -22,7 +22,7 @@ class StoreStoreConfigurationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'timing' => 'required|string',
+            'store_timing' => 'nullable|string',
             'status' => 'required|string|in:online,offline',
             'max_delivery_distance' => 'nullable|numeric',
             'domestic_shipping_charges' => 'nullable|numeric',
@@ -46,8 +46,7 @@ class StoreStoreConfigurationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'timing.required' => 'Store timing is required',
-            'timing.string' => 'Store timing must be a string',
+            'store_timing.string' => 'Store timing must be a string',
             'status.required' => 'Store status is required',
             'status.string' => 'Store status must be a string',
             'status.in' => 'Store status must be either online or offline',
