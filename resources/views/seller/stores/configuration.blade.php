@@ -53,10 +53,10 @@
                                                 <div class="card-body">
                                                     <div class="mb-3">
                                                         <label
-                                                            class="form-label required">{{ __('labels.timing') }}</label>
-                                                        <input type="text" class="form-control" name="timing"
-                                                               placeholder="{{ __('labels.enter_timing') }}"
-                                                               value="{{ $store->timing ?? '' }}"/>
+                                                            class="form-label">{{ __('labels.timing') }}</label>
+                                                         <input type="text" class="form-control" name="store_timing"
+                                                                placeholder="{{ __('labels.enter_timing') }}"
+                                                                value="{{ old('store_timing', $store->store_timing ?? '') }}"/>
                                                     </div>
                                                     <div class="mb-3">
                                                         <label

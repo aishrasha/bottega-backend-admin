@@ -360,8 +360,28 @@
                                                     <p class="text-muted small mb-2">Click to toggle the days your store is available / operates:</p>
                                                     
                                                     @php
-                                                        $savedAvailableDays = old('available_days', $store->available_days ?? ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']);
-                                                        $savedAvailableDays = array_map('strtolower', (array)$savedAvailableDays);
+                                                        $rawAvailableDays = old('available_days', $store->available_days ?? ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']);
+                                                        if (is_string($rawAvailableDays)) {
+                                                            $decodedDays = json_decode($rawAvailableDays, true);
+                                                            if (is_array($decodedDays)) {
+                                                                $rawAvailableDays = $decodedDays;
+                                                            }
+                                                        }
+
+                                                        $savedAvailableDays = [];
+                                                        if (is_array($rawAvailableDays)) {
+                                                            foreach ($rawAvailableDays as $item) {
+                                                                if (is_string($item)) {
+                                                                    $savedAvailableDays[] = strtolower(trim($item));
+                                                                } elseif (is_array($item)) {
+                                                                    $dayName = $item['day'] ?? null;
+                                                                    $isClosed = isset($item['closed']) ? (bool)$item['closed'] : (isset($item['status']) && ($item['status'] === false || $item['status'] === '0' || $item['status'] === 'closed'));
+                                                                    if (!empty($dayName) && !$isClosed) {
+                                                                        $savedAvailableDays[] = strtolower(trim((string)$dayName));
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
                                                     @endphp
                                                     <div class="d-flex flex-wrap gap-2" id="delivery-days-selector">
                                                         @foreach ($daysMap as $dayKey => $dayLabel)

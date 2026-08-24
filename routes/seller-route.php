@@ -20,6 +20,7 @@ use App\Http\Controllers\Seller\DashboardController;
 use App\Http\Controllers\Seller\WalletController;
 use App\Http\Controllers\Seller\WithdrawalController;
 use App\Http\Controllers\Seller\SubscriptionPlanController;
+use App\Http\Controllers\Payments\StripeController;
 use App\Http\Controllers\SellerEarningController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\SystemUserController;
@@ -159,6 +160,8 @@ Route::prefix('seller')->name('seller.')->group(function () {
             Route::get('/{id}/configuration', [StoreController::class, 'configuration'])->name('configuration');
             Route::post('/{id}/configuration', [StoreController::class, 'storeConfiguration'])->name('store_configuration');
             Route::post('/{id}/update-status', [StoreController::class, 'updateStatus'])->name('update-status');
+            Route::get('/{id}/stripe/onboarding', [StripeController::class, 'redirectToConnectOnboarding'])->name('stripe.onboarding');
+            Route::get('/{id}/stripe/dashboard', [StripeController::class, 'redirectToConnectDashboard'])->name('stripe.dashboard');
         });
 
         // products

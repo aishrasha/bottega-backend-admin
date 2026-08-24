@@ -359,7 +359,7 @@ class StoreStoreRequest extends FormRequest
             'bank_account_type' => ['nullable', new Enum(BankAccountTypeEnum::class)],
             'shipping_method' => 'nullable|string|in:delivery,pickup,both',
             'delivery_radius' => 'required_if:shipping_method,delivery,both|nullable|numeric|min:0',
-            'order_preparation_time' => 'required|integer|min:0',
+            'order_preparation_time' => 'required_if:shipping_method,delivery,both|nullable|integer|min:0',
             'shipping_cost_type' => 'required_if:shipping_method,delivery,both|nullable|string|in:fixed,radius_based,free_over_amount,free',
             'fixed_delivery_charge' => 'required_if:shipping_cost_type,fixed|nullable|numeric|min:0',
             'per_km_charge' => 'required_if:shipping_cost_type,radius_based|nullable|numeric|min:0',
