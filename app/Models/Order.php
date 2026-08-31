@@ -145,6 +145,23 @@ class Order extends Model
     }
 
     /**
+     * Get address object from shipping/billing columns
+     */
+    // public function getAddressAttribute(): object
+    // {
+    //     return (object)[
+    //         'name' => $this->shipping_name ?: ($this->billing_name ?: 'Customer'),
+    //         'address' => trim(($this->shipping_address_1 ?: $this->billing_address_1 ?: '') . ' ' . ($this->shipping_address_2 ?: '')),
+    //         'city' => $this->shipping_city ?: $this->billing_city,
+    //         'state' => $this->shipping_state ?: $this->billing_state,
+    //         'zipcode' => $this->shipping_zip ?: $this->billing_zip,
+    //         'phone' => $this->shipping_phone ?: $this->billing_phone,
+    //         'latitude' => $this->shipping_latitude ?: $this->billing_latitude,
+    //         'longitude' => $this->shipping_longitude ?: $this->billing_longitude,
+    //     ];
+    // }
+
+    /**
      * Calculate delivery boy earnings for this order.
      *
      * @return array|null

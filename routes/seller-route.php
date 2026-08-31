@@ -247,6 +247,7 @@ Route::prefix('seller')->name('seller.')->group(function () {
         // orders
         Route::prefix('orders')->name('orders.')->group(function () {
             Route::get('/', [OrderController::class, 'index'])->name('index');
+            // Route::get('/map-demo', [OrderController::class, 'mapDemo'])->name('map_demo');
             Route::get('/datatable', [OrderController::class, 'getOrders'])->name('datatable');
             Route::get('/{id}', [OrderController::class, 'show'])->name('show');
             Route::post('/{id}/{status}', [OrderController::class, 'updateStatus'])->name('update_status');

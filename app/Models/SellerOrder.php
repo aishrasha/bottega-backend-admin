@@ -29,4 +29,9 @@ class SellerOrder extends Model
     {
         return $this->hasMany(SellerFeedback::class, 'order_id', 'order_id');
     }
+
+    public function store()
+    {
+        return $this->hasOneThrough(Store::class, Seller::class, 'id', 'seller_id', 'seller_id', 'id');
+    }
 }
