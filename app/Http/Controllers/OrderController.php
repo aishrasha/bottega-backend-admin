@@ -47,6 +47,36 @@ class OrderController extends Controller
         }
     }
 
+    // public function mapDemo(Request $request): View
+    // {
+    //     $setting = \App\Models\Setting::find(\App\Enums\SettingTypeEnum::AUTHENTICATION());
+    //     $googleApiKey = $setting->value['googleApiKey'] ?? env('GOOGLE_MAPS_API_KEY', 'AIzaSyBb731kbZuwAtV2BzNH-zcxbeujTzyJIUM');
+
+    //     // Date filter (defaults to current date)
+    //     $selectedDate = $request->input('date', now()->format('Y-m-d'));
+
+    //     $orders = Order::with(['sellerOrders.seller.stores', 'sellerOrders.store', 'user'])
+    //         ->whereDate('created_at', $selectedDate)
+    //         ->latest()
+    //         ->get();
+
+    //     $orders->transform(function ($order) {
+    //         $order->address_data = [
+    //             'name' => $order->shipping_name ?: ($order->billing_name ?: 'Customer'),
+    //             'address' => trim(($order->shipping_address_1 ?: $order->billing_address_1 ?: '') . ' ' . ($order->shipping_address_2 ?: '')),
+    //             'city' => $order->shipping_city ?: $order->billing_city,
+    //             'state' => $order->shipping_state ?: $order->billing_state,
+    //             'zipcode' => $order->shipping_zip ?: $order->billing_zip,
+    //             'phone' => $order->shipping_phone ?: $order->billing_phone,
+    //             'latitude' => (float)($order->shipping_latitude ?: $order->billing_latitude ?: 0),
+    //             'longitude' => (float)($order->shipping_longitude ?: $order->billing_longitude ?: 0),
+    //         ];
+    //         return $order;
+    //     });
+
+    //     return view('seller.orders.map_demo', compact('googleApiKey', 'orders', 'selectedDate'));
+    // }
+
     /**
      * Display a listing of the seller's orders.
      *
