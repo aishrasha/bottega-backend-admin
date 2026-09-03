@@ -233,22 +233,27 @@
                             </div>
                         </div>
                         <div class="row">
-                            <div class="col-md-3">
-                                <div class="mb-3">
-                                    <label class="form-label">{{ __('labels.is_returnable') }}</label>
-                                    <select class="form-select" name="is_returnable">
-                                        <option value="">Select Option</option>
-                                        <option
-                                            value="1" {{ (!empty($product->is_returnable) && $product->is_returnable == '1') ? 'selected' : '' }}>
-                                            Yes
-                                        </option>
-                                        <option
-                                            value="0" {{ empty($product->is_returnable) ? 'selected' : '' }}>
-                                            No
-                                        </option>
-                                    </select>
-                                </div>
+                        <!-- Hidden Return Policy for Food/Grocery (Default to non-returnable) -->
+                        <input type="hidden" name="is_returnable" value="0">
+                        <input type="hidden" name="returnable_days" value="0">
+                        {{--
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <label class="form-label">{{ __('labels.is_returnable') }}</label>
+                                <select class="form-select" name="is_returnable">
+                                    <option value="">Select Option</option>
+                                    <option
+                                        value="1" {{ (!empty($product->is_returnable) && $product->is_returnable == '1') ? 'selected' : '' }}>
+                                        Yes
+                                    </option>
+                                    <option
+                                        value="0" {{ empty($product->is_returnable) ? 'selected' : '' }}>
+                                        No
+                                    </option>
+                                </select>
                             </div>
+                        </div>
+                        --}}
                             <div class="col-md-3">
                                 <div class="mb-3">
                                     <label class="form-label">{{ __('labels.is_cancelable') }}</label>
@@ -349,6 +354,7 @@
                                 </div>
                             </div>
                         </div>
+                        {{--
                         <div class="row">
                             <div class="col-md-4">
                                 <div class="mb-3 returnable-days">
@@ -373,6 +379,7 @@
                                 </div>
                             </div>
                         </div>
+                        --}}
                     </div>
                 </div>
                 <div class="wizard-step d-none" data-step="4">
@@ -514,6 +521,7 @@
                             <small class="form-hint">You can select multiple images at once</small>
                         </div>
                         -->
+                        {{--
                         <div class="mb-3">
                             <label class="form-label">{{ __('labels.image_fit') }}</label>
                             <select class="form-select text-capitalize" name="image_fit">
@@ -543,6 +551,7 @@
                             <input type="file" name="product_video" class="form-control"
                                    data-image-url="{{$product->product_video ?? ""}}">
                         </div>
+                        --}}
                     </div>
                 </div>
                 <div class="wizard-step d-none" data-step="6">

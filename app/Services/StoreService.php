@@ -188,7 +188,16 @@ class StoreService
                 }
             }
 
+            \Log::info('StoreService updateForSeller: validated data for available_days', [
+                'available_days' => $validated['available_days'] ?? 'NOT_IN_VALIDATED'
+            ]);
+
             $store->update($validated);
+
+            \Log::info('StoreService updateForSeller: store updated in DB', [
+                'store_id' => $store->id,
+                'available_days_in_db' => $store->fresh()->available_days
+            ]);
 
             if (!empty($isInZone['zone_id'])) {
                 $store->zones()->sync([$isInZone['zone_id']]);

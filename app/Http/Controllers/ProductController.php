@@ -147,20 +147,25 @@ class ProductController extends Controller
             $validated = $request->validated();
             $user = auth()->user();
             $validated['seller_id'] = $user->seller()->id;
-            // Pre-check subscription usage before creating (multivendor only)
-            if ($error = $this->ensureCanUseOrError($validated['seller_id'], SubscriptionPlanKeyEnum::PRODUCT_LIMIT())) {
-                return $error;
+            if (!$request->autoproduct_id) {
+                if ($error = $this->ensureCanUseOrError($validated['seller_id'], SubscriptionPlanKeyEnum::PRODUCT_LIMIT())) {
+                    return $error;
+                }
             }
 
             // Create product now that limit check passed
             $result = $productService->storeProduct($validated, $request);
 
-            // Update usage after successful creation (multivendor only)
-            $this->recordUsageIfMultivendor($validated['seller_id'], SubscriptionPlanKeyEnum::PRODUCT_LIMIT());
+            // Update usage after successful creation of new product (multivendor only)
+            if (!$request->autoproduct_id) {
+                $this->recordUsageIfMultivendor($validated['seller_id'], SubscriptionPlanKeyEnum::PRODUCT_LIMIT());
+            }
 
             return ApiResponseType::sendJsonResponse(success: true, message: 'labels.product_created_successfully', data: [
                 'product_id' => $result['product']->id,
+                'autoproduct_id' => $result['product']->id,
                 'product_uuid' => $result['product']->uuid,
+                'is_autosave' => (int)($result['product']->is_autosave ?? 0),
             ]);
         } catch (AuthorizationException $e) {
             return ApiResponseType::sendJsonResponse(success: false, message: 'labels.permission_denied', data: []);

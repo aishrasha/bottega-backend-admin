@@ -405,7 +405,16 @@ class StoreController extends Controller
 
             $this->authorize('update', $store);
 
+            \Log::info('StoreController update: validated data for available_days', [
+                'available_days' => $validated['available_days'] ?? 'NOT_IN_VALIDATED'
+            ]);
+
             $store->update($validated);
+
+            \Log::info('StoreController update: store updated in DB', [
+                'store_id' => $store->id,
+                'available_days_in_db' => $store->fresh()->available_days
+            ]);
             if ($request->hasFile('store_logo')) {
                 SpatieMediaService::update($request, $store, SpatieMediaCollectionName::STORE_LOGO());
             }

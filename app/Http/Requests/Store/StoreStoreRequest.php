@@ -130,107 +130,162 @@ class StoreStoreRequest extends FormRequest
                 $this->merge(['time_slots' => $formattedSlots]);
             }
         }*/
-        // Process timing and available_timing arrays
-        foreach (['timing', 'available_days'] as $timingKey) {
-            if (!$this->has($timingKey)) {
-                continue;
-            }
-
-            $timing = $this->input($timingKey);
+        // 1. Process timing array (Opening/Closing Hours: simple day, status, open, close - NO slots)
+        if ($this->has('timing')) {
+            $timing = $this->input('timing');
 
             if (is_string($timing)) {
                 $decoded = json_decode($timing, true);
-
                 if (is_array($decoded)) {
                     $timing = $decoded;
                 }
             }
 
-            if (!is_array($timing)) {
-                continue;
-            }
+            if (is_array($timing)) {
+                $allDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+                $passedDaysMap = [];
 
-            $allDays = [
-                'monday',
-                'tuesday',
-                'wednesday',
-                'thursday',
-                'friday',
-                'saturday',
-                'sunday'
-            ];
-
-            $passedDaysMap = [];
-
-            foreach ($timing as $key => $item) {
-                if (!is_array($item)) {
-                    continue;
+                foreach ($timing as $key => $item) {
+                    if (!is_array($item)) continue;
+                    $dayName = strtolower(trim($item['day'] ?? (is_string($key) ? $key : '')));
+                    if ($dayName) {
+                        $passedDaysMap[$dayName] = $item;
+                    }
                 }
 
-                $dayName = strtolower(
-                    trim($item['day'] ?? (is_string($key) ? $key : ''))
-                );
+                $formattedTiming = [];
+                foreach ($allDays as $dayKey) {
+                    if (isset($passedDaysMap[$dayKey])) {
+                        $item = $passedDaysMap[$dayKey];
+                        $rawStatus = $item['status'] ?? null;
+                        $isClosed = !empty($item['closed']) || $rawStatus === false || $rawStatus === 'false' || $rawStatus === 'closed' || $rawStatus === 0 || $rawStatus === '0';
+                        $statusBool = !$isClosed;
 
-                if ($dayName) {
-                    $passedDaysMap[$dayName] = $item;
+                        if ($statusBool) {
+                            $openVal = isset($item['open']) ? trim((string)$item['open']) : (isset($item['open_time']) ? trim((string)$item['open_time']) : '');
+                            $closeVal = isset($item['close']) ? trim((string)$item['close']) : (isset($item['close_time']) ? trim((string)$item['close_time']) : '');
+                        } else {
+                            $openVal = '';
+                            $closeVal = '';
+                        }
+
+                        $formattedTiming[] = [
+                            'day'    => $dayKey,
+                            'status' => $statusBool,
+                            'open'   => $openVal,
+                            'close'  => $closeVal,
+                        ];
+                    } else {
+                        $formattedTiming[] = [
+                            'day'    => $dayKey,
+                            'status' => false,
+                            'open'   => '',
+                            'close'  => '',
+                        ];
+                    }
                 }
+
+                $this->merge(['timing' => $formattedTiming]);
             }
-
-            $formattedTiming = [];
-
-            foreach ($allDays as $dayKey) {
-                if (isset($passedDaysMap[$dayKey])) {
-                    $item = $passedDaysMap[$dayKey];
-
-                    $rawStatus = $item['status'] ?? null;
-
-                    $isClosed =
-                        !empty($item['closed']) ||
-                        $rawStatus === false ||
-                        $rawStatus === 'false' ||
-                        $rawStatus === 'closed' ||
-                        $rawStatus === 0 ||
-                        $rawStatus === '0';
-
-                    $statusBool = !$isClosed;
-
-                    $openVal = isset($item['open'])
-                        ? trim((string) $item['open'])
-                        : (
-                            isset($item['open_time'])
-                                ? trim((string) $item['open_time'])
-                                : ''
-                        );
-
-                    $closeVal = isset($item['close'])
-                        ? trim((string) $item['close'])
-                        : (
-                            isset($item['close_time'])
-                                ? trim((string) $item['close_time'])
-                                : ''
-                        );
-
-                    $formattedTiming[] = [
-                        'day' => $dayKey,
-                        'status' => $statusBool,
-                        'open' => $openVal,
-                        'close' => $closeVal,
-                    ];
-                } else {
-                    // Any day not passed in request is automatically marked as closed
-                    $formattedTiming[] = [
-                        'day' => $dayKey,
-                        'status' => false,
-                        'open' => '',
-                        'close' => '',
-                    ];
-                }
-            }
-
-            $this->merge([
-                $timingKey => $formattedTiming
-            ]);
         }
+
+        // 2. Process available_days array (Delivery/Pickup Schedule with slots)
+        if ($this->has('available_days')) {
+            $availableDays = $this->input('available_days');
+
+            if (is_string($availableDays)) {
+                $decoded = json_decode($availableDays, true);
+                if (is_array($decoded)) {
+                    $availableDays = $decoded;
+                }
+            }
+
+            if (is_array($availableDays)) {
+                $allDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+                $passedDaysMap = [];
+
+                foreach ($availableDays as $key => $item) {
+                    if (!is_array($item)) {
+                        if (is_string($item) && in_array(strtolower(trim($item)), $allDays)) {
+                            $passedDaysMap[strtolower(trim($item))] = ['day' => strtolower(trim($item)), 'status' => true];
+                        }
+                        continue;
+                    }
+
+                    $dayName = strtolower(trim($item['day'] ?? (is_string($key) ? $key : '')));
+                    if ($dayName) {
+                        $passedDaysMap[$dayName] = $item;
+                    }
+                }
+
+                $formattedAvailableDays = [];
+                foreach ($allDays as $dayKey) {
+                    if (isset($passedDaysMap[$dayKey])) {
+                        $item = $passedDaysMap[$dayKey];
+                        $rawStatus = $item['status'] ?? null;
+                        $isClosed = !empty($item['closed']) || $rawStatus === false || $rawStatus === 'false' || $rawStatus === 'closed' || $rawStatus === 0 || $rawStatus === '0';
+                        $statusBool = !$isClosed;
+
+                        $hasExplicitSlots = array_key_exists('slots', $item) && is_array($item['slots']);
+                        $openVal = '';
+                        $closeVal = '';
+                        $slotsVal = [];
+
+                        if ($statusBool) {
+                            $openVal = isset($item['open']) ? trim((string)$item['open']) : (isset($item['open_time']) ? trim((string)$item['open_time']) : '');
+                            $closeVal = isset($item['close']) ? trim((string)$item['close']) : (isset($item['close_time']) ? trim((string)$item['close_time']) : '');
+
+                            // 1. Include primary slot if open and close values are present
+                            if ($openVal !== '' && $closeVal !== '') {
+                                $slotsVal[] = [
+                                    'open'  => $openVal,
+                                    'close' => $closeVal,
+                                ];
+                            }
+
+                            // 2. Append explicit extra slots if present
+                            if ($hasExplicitSlots) {
+                                foreach ($item['slots'] as $s) {
+                                    if (is_array($s)) {
+                                        $sOpen = isset($s['open']) ? trim((string)$s['open']) : (isset($s['start']) ? trim((string)$s['start']) : '');
+                                        $sClose = isset($s['close']) ? trim((string)$s['close']) : (isset($s['end']) ? trim((string)$s['end']) : '');
+                                        if ($sOpen !== '' && $sClose !== '') {
+                                            // Deduplicate if primary slot matches the first slot in explicit slots
+                                            if (count($slotsVal) === 1 && $slotsVal[0]['open'] === $sOpen && $slotsVal[0]['close'] === $sClose) {
+                                                continue;
+                                            }
+                                            $slotsVal[] = [
+                                                'open'  => $sOpen,
+                                                'close' => $sClose,
+                                            ];
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        $formattedItem = [
+                            'day'    => $dayKey,
+                            'status' => $statusBool,
+                            'slots'  => $slotsVal,
+                        ];
+
+                        $formattedAvailableDays[] = $formattedItem;
+                    } else {
+                        $formattedAvailableDays[] = [
+                            'day'    => $dayKey,
+                            'status' => false,
+                            'slots'  => [],
+                        ];
+                    }
+                }
+
+                $this->merge(['available_days' => $formattedAvailableDays]);
+            }
+        }
+
+        // Unset time_slots so store creation strictly uses available_days
+        $this->offsetUnset('time_slots');
     }
 
     /**
@@ -257,12 +312,17 @@ class StoreStoreRequest extends FormRequest
                 'zipcode' => 'nullable|string|max:20',
                 'latitude' => 'nullable|numeric',
                 'longitude' => 'nullable|numeric',
-                'timing' => 'nullable|array',
                 'available_days' => 'nullable|array',
                 'available_days.*.day' => 'nullable|string',
                 'available_days.*.status' => 'nullable|boolean',
                 'available_days.*.open' => 'nullable|string',
                 'available_days.*.close' => 'nullable|string',
+                'available_days.*.slots' => 'nullable|array',
+                'available_days.*.slots.*.open' => 'nullable|string',
+                'available_days.*.slots.*.close' => 'nullable|string',
+                'timing.*.slots' => 'nullable|array',
+                'timing.*.slots.*.open' => 'nullable|string',
+                'timing.*.slots.*.close' => 'nullable|string',
                 'store_logo' => 'nullable|file|mimes:jpeg,png,jpg,webp|max:1024',
                 'category_id' => 'nullable|integer',
                 'description' => 'nullable|string|max:150',
@@ -338,8 +398,14 @@ class StoreStoreRequest extends FormRequest
             'available_days' => 'required|array|min:1',
             'available_days.*.day' => 'required|string',
             'available_days.*.status' => 'required|boolean',
-            'available_days.*.open' => $this->timingOpenRule('available_days'),
-            'available_days.*.close' => $this->timingCloseRule('available_days'),
+            'available_days.*.open' => 'nullable|string',
+            'available_days.*.close' => 'nullable|string',
+            'available_days.*.slots' => 'nullable|array',
+            'available_days.*.slots.*.open' => 'nullable|string',
+            'available_days.*.slots.*.close' => 'nullable|string',
+            'timing.*.slots' => 'nullable|array',
+            'timing.*.slots.*.open' => 'nullable|string',
+            'timing.*.slots.*.close' => 'nullable|string',
             // 'time_slots' => 'required|array|min:1',
             'store_logo' => 'required|image|mimes:jpeg,png,jpg,webp|max:1024',
             'category_id'         => 'required|integer',
