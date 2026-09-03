@@ -81,24 +81,8 @@
                                                 @enderror
                                             </div>
 
-                                            <!-- Product Category Dropdown (Required) -->
-                                            <div class="mb-3">
-                                                <label class="form-label required">{{ __('labels.product_category') }}</label>
-                                                <select name="category_id" class="form-select">
-                                                    <option value="">{{ __('labels.select_category') }}</option>
-                                                    @if (isset($categories) && count($categories) > 0)
-                                                        @foreach ($categories as $category)
-                                                            <option value="{{ $category->id }}"
-                                                                {{ old('category_id', $store->category_id ?? '') == $category->id ? 'selected' : '' }}>
-                                                                {{ $category->title }}
-                                                            </option>
-                                                        @endforeach
-                                                    @endif
-                                                </select>
-                                                @error('category_id')
-                                                    <div class="text-danger mt-2">{{ $message }}</div>
-                                                @enderror
-                                            </div>
+                                            <!-- Category Field Hidden for Sellers (Managed via Admin Panel) -->
+                                            <input type="hidden" name="category_id" value="{{ old('category_id', $store->category_id ?? '') }}">
 
                                             <!-- Short Description (Optional, max 150 chars) -->
                                             <div class="mb-3">
@@ -118,6 +102,35 @@
                                             <div id="autocomplete-container" class="form-row" style="display: none;"></div>
                                             <div class="alert alert-info"> {{ __('messages.select_zone_message') }}</div>
                                             <div id="map"></div>
+
+                                            <!-- Coordinates positioned directly below map/address -->
+                                            <div class="row mt-3 mb-3">
+                                                <div class="col-md-6">
+                                                    <div class="mb-3 mb-md-0">
+                                                        <label class="form-label required">{{ __('labels.latitude') }}</label>
+                                                        <input type="text" class="form-control" name="latitude"
+                                                            id="latitude"
+                                                            placeholder="{{ __('labels.enter_latitude') }}"
+                                                            value="{{ old('latitude', $store->latitude ?? '') }}" />
+                                                        @error('latitude')
+                                                            <div class="text-danger mt-2">{{ $message }}</div>
+                                                        @enderror
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div>
+                                                        <label class="form-label required">{{ __('labels.longitude') }}</label>
+                                                        <input type="text" class="form-control" name="longitude"
+                                                            id="longitude"
+                                                            placeholder="{{ __('labels.enter_longitude') }}"
+                                                            value="{{ old('longitude', $store->longitude ?? '') }}" />
+                                                        @error('longitude')
+                                                            <div class="text-danger mt-2">{{ $message }}</div>
+                                                        @enderror
+                                                    </div>
+                                                </div>
+                                            </div>
+
                                             <div class="mb-3">
                                                 <label class="form-label required">{{ __('labels.country') }}</label>
                                                 <select class="form-select" name="country" id="select-countries">
@@ -140,7 +153,7 @@
                                             <div class="mb-3">
                                                 <label class="form-label required">{{ __('labels.landmark') }}</label>
                                                 <input type="text" class="form-control" name="landmark" id="landmark"
-                                                    placeholder="{{ __('labels.enter_landmark') }}"
+                                                    placeholder="e.g. Near Central Market"
                                                     value="{{ old('landmark', $store->landmark ?? '') }}" />
                                                 @error('landmark')
                                                     <div class="text-danger mt-2">{{ $message }}</div>
@@ -174,7 +187,7 @@
                                                 @enderror
                                             </div>
 
-                                            <div class="mb-3">
+                                            <div class="mb-4">
                                                 <label
                                                     class="form-label required">{{ __('labels.contact_number') }}</label>
                                                 <input type="number" min="0" class="form-control"
@@ -186,37 +199,17 @@
                                                 @enderror
                                             </div>
 
-                                            <div class="row">
-                                                <div class="col-md-6">
-                                                    <div class="mb-3">
-                                                        <label class="form-label required">{{ __('labels.latitude') }}</label>
-                                                        <input type="text" class="form-control" name="latitude"
-                                                            id="latitude"
-                                                            placeholder="{{ __('labels.enter_latitude') }}"
-                                                            value="{{ old('latitude', $store->latitude ?? '') }}" />
-                                                        @error('latitude')
-                                                            <div class="text-danger mt-2">{{ $message }}</div>
-                                                        @enderror
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-6">
-                                                    <div class="mb-3">
-                                                        <label class="form-label required">{{ __('labels.longitude') }}</label>
-                                                        <input type="text" class="form-control" name="longitude"
-                                                            id="longitude"
-                                                            placeholder="{{ __('labels.enter_longitude') }}"
-                                                            value="{{ old('longitude', $store->longitude ?? '') }}" />
-                                                        @error('longitude')
-                                                            <div class="text-danger mt-2">{{ $message }}</div>
-                                                        @enderror
-                                                    </div>
-                                                </div>
-                                            </div>
-
                                             <!-- Opening Hours Field & Weekly Schedule Builder -->
                                             <div class="mb-4">
-                                                <label class="form-label required fw-bold" style="color: #0f172a; font-size: 15px;">{{ __('labels.opening_hours') }}</label>
-                                                <small class="text-muted d-block mb-2">Select operating hours below to customize store schedule (Open days require opening & closing times):</small>
+                                                <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                                                    <div>
+                                                        <label class="form-label required fw-bold mb-0" style="color: #0f172a; font-size: 15px;">{{ __('labels.opening_hours') }}</label>
+                                                        <small class="text-muted d-block">Select operating hours below to customize store schedule:</small>
+                                                    </div>
+                                                    <button type="button" class="btn btn-sm btn-outline-primary shadow-sm" id="btn-copy-timing-monday">
+                                                        <i class="ti ti-copy me-1"></i> Copy Monday to All Days
+                                                    </button>
+                                                </div>
                                                 
                                                 @error('timing')
                                                     <div class="text-danger mb-2 small fw-semibold">{{ $message }}</div>
@@ -427,7 +420,6 @@
                                                                         <td style="padding: 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top;">
                                                                             <div class="form-check form-switch mb-0" style="margin-top: 4px;">
                                                                                 <input type="hidden" name="available_days[{{ $index }}][status]" id="avail_status_input_{{ $dayKey }}" value="{{ $isOpen ? '1' : '0' }}">
-                                                                                <input type="hidden" name="available_days[{{ $index }}][closed]" id="avail_closed_input_{{ $dayKey }}" value="1" {{ $isOpen ? 'disabled' : '' }}>
                                                                                 <input class="form-check-input available-day-toggle" type="checkbox" id="avail_day_toggle_{{ $index }}" data-day-key="{{ $dayKey }}" data-index="{{ $index }}" {{ $isOpen ? 'checked' : '' }}>
                                                                                 <label class="form-check-label small avail-day-toggle-label" style="color: #0f172a; font-weight: 600;" for="avail_day_toggle_{{ $index }}">{{ $isOpen ? 'Active' : 'Inactive' }}</label>
                                                                             </div>
@@ -985,14 +977,12 @@
                 toggle.addEventListener('change', function() {
                     const dayKey = this.dataset.dayKey;
                     const statusInput = document.getElementById(`avail_status_input_${dayKey}`);
-                    const closedInput = document.getElementById(`avail_closed_input_${dayKey}`);
                     const openInput = document.getElementById(`avail_open_input_${dayKey}`);
                     const closeInput = document.getElementById(`avail_close_input_${dayKey}`);
                     const label = this.nextElementSibling;
 
                     if (this.checked) {
                         if (statusInput) statusInput.value = '1';
-                        if (closedInput) closedInput.disabled = true;
                         if (label) label.textContent = 'Active';
                         if (openInput) {
                             openInput.disabled = false;
@@ -1004,7 +994,6 @@
                         }
                     } else {
                         if (statusInput) statusInput.value = '0';
-                        if (closedInput) closedInput.disabled = false;
                         if (label) label.textContent = 'Inactive';
                         if (openInput) {
                             openInput.disabled = true;
@@ -1017,6 +1006,44 @@
                     }
                 });
             });
+
+            // 4b. Copy Monday's Weekly Opening Hours to All Days Handler
+            const btnCopyTimingMon = document.getElementById('btn-copy-timing-monday');
+            if (btnCopyTimingMon) {
+                btnCopyTimingMon.addEventListener('click', function() {
+                    const monOpenInput = document.getElementById('open_input_monday');
+                    const monCloseInput = document.getElementById('close_input_monday');
+                    const monOpen = monOpenInput ? monOpenInput.value : '08:00';
+                    const monClose = monCloseInput ? monCloseInput.value : '19:00';
+
+                    const monToggle = document.getElementById('day_toggle_0');
+                    const isMonActive = monToggle ? monToggle.checked : true;
+
+                    const days = ['tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+                    days.forEach((dayKey, idx) => {
+                        const index = idx + 1;
+                        const toggle = document.getElementById(`day_toggle_${index}`);
+                        const statusInput = document.getElementById(`status_input_${dayKey}`);
+                        const openInput = document.getElementById(`open_input_${dayKey}`);
+                        const closeInput = document.getElementById(`close_input_${dayKey}`);
+
+                        if (toggle) {
+                            toggle.checked = isMonActive;
+                            const label = toggle.nextElementSibling;
+                            if (label) label.textContent = isMonActive ? 'Open' : 'Closed';
+                        }
+                        if (statusInput) statusInput.value = isMonActive ? '1' : '0';
+                        if (openInput) {
+                            openInput.value = isMonActive ? monOpen : '';
+                            openInput.disabled = !isMonActive;
+                        }
+                        if (closeInput) {
+                            closeInput.value = isMonActive ? monClose : '';
+                            closeInput.disabled = !isMonActive;
+                        }
+                    });
+                });
+            }
 
             // 6. Copy Monday's Delivery Schedule & All Slots to All Days Handler
             const btnCopyDeliveryMon = document.getElementById('btn-copy-delivery-monday');
@@ -1051,7 +1078,6 @@
                         const index = idx + 1;
                         const toggle = document.getElementById(`avail_day_toggle_${index}`);
                         const statusInput = document.getElementById(`avail_status_input_${dayKey}`);
-                        const closedInput = document.getElementById(`avail_closed_input_${dayKey}`);
                         const openInput = document.getElementById(`avail_open_input_${dayKey}`);
                         const closeInput = document.getElementById(`avail_close_input_${dayKey}`);
                         const container = document.getElementById(`day_slots_container_${dayKey}`);
@@ -1062,7 +1088,6 @@
                             if (label) label.textContent = isMonActive ? 'Active' : 'Inactive';
                         }
                         if (statusInput) statusInput.value = isMonActive ? '1' : '0';
-                        if (closedInput) closedInput.disabled = isMonActive;
                         if (openInput) {
                             openInput.value = isMonActive ? monOpen : '';
                             openInput.disabled = !isMonActive;
