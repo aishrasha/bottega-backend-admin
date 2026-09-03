@@ -60,8 +60,7 @@ class UpdateStoreRequest extends FormRequest
                     if (isset($passedDaysMap[$dayKey])) {
                         $item = $passedDaysMap[$dayKey];
                         $rawStatus = $item['status'] ?? null;
-                        $isClosed = !empty($item['closed']) || $rawStatus === false || $rawStatus === 'false' || $rawStatus === 'closed' || $rawStatus === 0 || $rawStatus === '0';
-                        $statusBool = !$isClosed;
+                        $statusBool = $rawStatus === true || $rawStatus === 'true' || $rawStatus === 1 || $rawStatus === '1' || $rawStatus === 'active';
 
                         if ($statusBool) {
                             $openVal = isset($item['open']) ? trim((string)$item['open']) : (isset($item['open_time']) ? trim((string)$item['open_time']) : '');
@@ -126,8 +125,7 @@ class UpdateStoreRequest extends FormRequest
                     if (isset($passedDaysMap[$dayKey])) {
                         $item = $passedDaysMap[$dayKey];
                         $rawStatus = $item['status'] ?? null;
-                        $isClosed = !empty($item['closed']) || $rawStatus === false || $rawStatus === 'false' || $rawStatus === 'closed' || $rawStatus === 0 || $rawStatus === '0';
-                        $statusBool = !$isClosed;
+                        $statusBool = $rawStatus === true || $rawStatus === 'true' || $rawStatus === 1 || $rawStatus === '1' || $rawStatus === 'active';
 
                         $hasExplicitSlots = array_key_exists('slots', $item) && is_array($item['slots']);
                         $openVal = '';
