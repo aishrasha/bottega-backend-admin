@@ -15,6 +15,8 @@ class SellerProductResource extends JsonResource
 
         return [
             'id' => $this->id,
+            'autoproduct_id' => $this->id,
+            'is_autosave' => (int)($this->is_autosave ?? 0),
             'uuid' => $this->uuid,
             'category_id' => $this->category_id,
             'category_hierarchy_key' => $this->category_hierarchy_key,

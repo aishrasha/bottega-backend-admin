@@ -354,115 +354,119 @@
                                                     @enderror
                                                 </div>
 
-                                                <!-- Available Days Section -->
+                                                <!-- Available Days & Delivery Schedule Section -->
                                                 <div class="mb-4 p-3 border rounded shadow-sm" style="background-color: #ffffff; border-color: #cbd5e1 !important;">
-                                                    <label class="form-label required fw-bold" style="color: #0f172a;">Available Days</label>
-                                                    <p class="text-muted small mb-2">Click to toggle the days your store is available / operates:</p>
-                                                    
-                                                    @php
-                                                        $rawAvailableDays = old('available_days', $store->available_days ?? ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']);
-                                                        if (is_string($rawAvailableDays)) {
-                                                            $decodedDays = json_decode($rawAvailableDays, true);
-                                                            if (is_array($decodedDays)) {
-                                                                $rawAvailableDays = $decodedDays;
-                                                            }
-                                                        }
-
-                                                        $savedAvailableDays = [];
-                                                        if (is_array($rawAvailableDays)) {
-                                                            foreach ($rawAvailableDays as $item) {
-                                                                if (is_string($item)) {
-                                                                    $savedAvailableDays[] = strtolower(trim($item));
-                                                                } elseif (is_array($item)) {
-                                                                    $dayName = $item['day'] ?? null;
-                                                                    $isClosed = isset($item['closed']) ? (bool)$item['closed'] : (isset($item['status']) && ($item['status'] === false || $item['status'] === '0' || $item['status'] === 'closed'));
-                                                                    if (!empty($dayName) && !$isClosed) {
-                                                                        $savedAvailableDays[] = strtolower(trim((string)$dayName));
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    @endphp
-                                                    <div class="d-flex flex-wrap gap-2" id="delivery-days-selector">
-                                                        @foreach ($daysMap as $dayKey => $dayLabel)
-                                                            @php
-                                                                $isDaySelected = in_array($dayKey, $savedAvailableDays);
-                                                            @endphp
-                                                            <div class="form-check form-check-inline delivery-day-badge p-0 me-1 mb-1">
-                                                                <input class="form-check-input d-none delivery-day-cb" type="checkbox" 
-                                                                    name="available_days[]" id="del_day_{{ $dayKey }}" 
-                                                                    value="{{ $dayKey }}" {{ $isDaySelected ? 'checked' : '' }}>
-                                                                <label class="btn {{ $isDaySelected ? 'btn-primary' : 'btn-outline-secondary' }} btn-sm px-3 py-2 rounded-pill delivery-day-label" 
-                                                                    for="del_day_{{ $dayKey }}" style="cursor: pointer; font-weight: 600;">
-                                                                    <i class="ti ti-check me-1 day-check-icon" style="display: {{ $isDaySelected ? 'inline-block' : 'none' }};"></i>
-                                                                    {{ $dayLabel }}
-                                                                </label>
-                                                            </div>
-                                                        @endforeach
-                                                    </div>
-                                                </div>
-
-                                                <!-- Time Slots Section -->
-                                                <div class="mb-4 p-3 border rounded shadow-sm" style="background-color: #ffffff; border-color: #cbd5e1 !important;">
-                                                    <label class="form-label required fw-bold" style="color: #0f172a;">Time Slots</label>
-                                                    <p class="text-muted small mb-2">Select active time slots or add custom slots for store orders:</p>
-                                                    
-                                                    @php
-                                                        $savedTimeSlots = old('time_slots', $store->time_slots ?? [
-                                                            ['start' => '12:00', 'end' => '14:00'],
-                                                            ['start' => '18:00', 'end' => '20:00']
-                                                        ]);
-                                                        
-                                                        $normalizedSlots = [];
-                                                        foreach ((array)$savedTimeSlots as $slot) {
-                                                            if (is_array($slot) && isset($slot['start'], $slot['end'])) {
-                                                                $normalizedSlots[] = ['start' => (string)$slot['start'], 'end' => (string)$slot['end']];
-                                                            } elseif (is_string($slot) && str_contains($slot, '-')) {
-                                                                [$s, $e] = explode('-', $slot, 2);
-                                                                $normalizedSlots[] = ['start' => trim($s), 'end' => trim($e)];
-                                                            }
-                                                        }
-                                                        if (empty($normalizedSlots)) {
-                                                            $normalizedSlots = [
-                                                                ['start' => '12:00', 'end' => '14:00'],
-                                                                ['start' => '18:00', 'end' => '20:00']
-                                                            ];
-                                                        }
-                                                    @endphp
-                                                    
-                                                    <div class="d-flex flex-wrap gap-2 mb-3" id="delivery-slots-wrapper">
-                                                        @foreach ($normalizedSlots as $index => $slot)
-                                                            <div class="form-check form-check-inline slot-pill-item p-0 me-1 mb-1" id="slot_item_{{ $index }}">
-                                                                <input type="hidden" name="time_slots[{{ $index }}][start]" class="slot-start-val" value="{{ $slot['start'] }}">
-                                                                <input type="hidden" name="time_slots[{{ $index }}][end]" class="slot-end-val" value="{{ $slot['end'] }}">
-                                                                <input class="form-check-input d-none slot-cb" type="checkbox" 
-                                                                    id="del_slot_{{ $index }}" 
-                                                                    checked data-index="{{ $index }}">
-                                                                <label class="btn btn-success btn-sm px-3 py-2 rounded-pill slot-label" 
-                                                                    for="del_slot_{{ $index }}" style="cursor: pointer; font-weight: 600;">
-                                                                    <i class="ti ti-clock me-1"></i>
-                                                                    <span class="slot-text">{{ $slot['start'] }} - {{ $slot['end'] }}</span>
-                                                                </label>
-                                                            </div>
-                                                        @endforeach
-                                                    </div>
-
-                                                    <div class="card p-3 bg-light-lt border-0 rounded" style="max-width: 480px;">
-                                                        <label class="form-label small fw-bold mb-2" style="color: #334155;">Add Custom Time Slot:</label>
-                                                        <div class="row g-2 align-items-center">
-                                                            <div class="col-5">
-                                                                <input type="time" class="form-control form-control-sm" id="new-slot-start" value="10:00">
-                                                            </div>
-                                                            <div class="col-2 text-center fw-bold" style="color: #64748b;">to</div>
-                                                            <div class="col-5">
-                                                                <input type="time" class="form-control form-control-sm" id="new-slot-end" value="12:00">
-                                                            </div>
-                                                            <div class="col-12 mt-2">
-                                                                <button type="button" class="btn btn-sm btn-outline-success w-100 fw-bold" id="btn-add-slot">
-                                                                    <i class="ti ti-plus me-1"></i> Add Custom Time Slot
-                                                                </button>
-                                                            </div>
+                                                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+                                                        <div>
+                                                            <label class="form-label required fw-bold mb-0" style="color: #0f172a; font-size: 15px;">Available Days & Delivery Schedule</label>
+                                                            <small class="text-muted d-block">Configure operating days and add custom delivery / pickup time slots per day:</small>
                                                         </div>
+                                                        <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold mt-2 mt-md-0" id="btn-copy-delivery-monday">
+                                                            <i class="ti ti-copy me-1"></i> Copy All Days
+                                                        </button>
+                                                    </div>
+
+                                                    @php
+                                                         $rawAvailableDays = old('available_days', $store->available_days ?? []);
+                                                         if (is_string($rawAvailableDays)) {
+                                                             $decodedDays = json_decode($rawAvailableDays, true);
+                                                             if (is_array($decodedDays)) {
+                                                                 $rawAvailableDays = $decodedDays;
+                                                             }
+                                                         }
+
+                                                         $availDaysMap = [];
+                                                         if (is_array($rawAvailableDays)) {
+                                                             foreach ($rawAvailableDays as $key => $item) {
+                                                                 if (is_array($item)) {
+                                                                     $dayName = strtolower($item['day'] ?? (is_string($key) ? $key : ''));
+                                                                     $availDaysMap[$dayName] = $item;
+                                                                 } elseif (is_string($item)) {
+                                                                     $availDaysMap[strtolower(trim($item))] = ['status' => true, 'open' => '00:00', 'close' => '23:59'];
+                                                                 }
+                                                             }
+                                                         }
+                                                     @endphp
+
+                                                    <div class="table-responsive">
+                                                        <table class="table table-sm align-middle mb-0" id="delivery-schedule-table">
+                                                            <thead>
+                                                                <tr style="background-color: #f1f5f9; border-bottom: 2px solid #cbd5e1;">
+                                                                    <th style="width: 130px; color: #1e293b; font-weight: 700; text-transform: uppercase; font-size: 12px; padding: 10px;">DAY</th>
+                                                                    <th style="width: 140px; color: #1e293b; font-weight: 700; text-transform: uppercase; font-size: 12px; padding: 10px;">DELIVERY STATUS</th>
+                                                                    <th style="color: #1e293b; font-weight: 700; text-transform: uppercase; font-size: 12px; padding: 10px;">DELIVERY TIME SLOTS</th>
+                                                                    <th style="width: 130px; color: #1e293b; font-weight: 700; text-transform: uppercase; font-size: 12px; padding: 10px; text-align: right;">ACTION</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                 @foreach ($daysMap as $dayKey => $dayLabel)
+                                                                    @php
+                                                                        $dayConfig = $availDaysMap[$dayKey] ?? [];
+                                                                        $isClosed = isset($dayConfig['closed']) ? (bool)$dayConfig['closed'] : (isset($dayConfig['status']) ? !((bool)$dayConfig['status']) : false);
+                                                                        $isOpen = !$isClosed;
+                                                                        $openTime = $isOpen ? ($dayConfig['open'] ?? ($dayConfig['open_time'] ?? '00:00')) : '';
+                                                                        $closeTime = $isOpen ? ($dayConfig['close'] ?? ($dayConfig['close_time'] ?? '23:59')) : '';
+                                                                        $index = $loop->index;
+
+                                                                        $daySlots = $dayConfig['slots'] ?? [];
+                                                                        if (empty($daySlots) && $isOpen && $openTime && $closeTime) {
+                                                                            $daySlots = [['open' => $openTime, 'close' => $closeTime]];
+                                                                        }
+
+                                                                        $primarySlot = $daySlots[0] ?? ['open' => $openTime, 'close' => $closeTime];
+                                                                        $primaryOpen = $isOpen ? ($primarySlot['open'] ?? $primarySlot['start'] ?? '00:00') : '';
+                                                                        $primaryClose = $isOpen ? ($primarySlot['close'] ?? $primarySlot['end'] ?? '23:59') : '';
+
+                                                                        $extraSlots = array_slice($daySlots, 1);
+                                                                    @endphp
+                                                                    <tr id="avail_row_{{ $dayKey }}">
+                                                                        <td style="padding: 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top;">
+                                                                            <span style="color: #0f172a !important; font-weight: 700 !important; font-size: 14px; display: inline-block; margin-top: 4px;">{{ $dayLabel }}</span>
+                                                                            <input type="hidden" name="available_days[{{ $index }}][day]" value="{{ $dayKey }}">
+                                                                        </td>
+                                                                        <td style="padding: 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top;">
+                                                                            <div class="form-check form-switch mb-0" style="margin-top: 4px;">
+                                                                                <input type="hidden" name="available_days[{{ $index }}][status]" id="avail_status_input_{{ $dayKey }}" value="{{ $isOpen ? '1' : '0' }}">
+                                                                                <input type="hidden" name="available_days[{{ $index }}][closed]" id="avail_closed_input_{{ $dayKey }}" value="1" {{ $isOpen ? 'disabled' : '' }}>
+                                                                                <input class="form-check-input available-day-toggle" type="checkbox" id="avail_day_toggle_{{ $index }}" data-day-key="{{ $dayKey }}" data-index="{{ $index }}" {{ $isOpen ? 'checked' : '' }}>
+                                                                                <label class="form-check-label small avail-day-toggle-label" style="color: #0f172a; font-weight: 600;" for="avail_day_toggle_{{ $index }}">{{ $isOpen ? 'Active' : 'Inactive' }}</label>
+                                                                            </div>
+                                                                        </td>
+                                                                        <td style="padding: 10px; border-bottom: 1px solid #f1f5f9;">
+                                                                            <div class="day-slots-container" id="day_slots_container_{{ $dayKey }}">
+                                                                                <div class="d-flex align-items-center gap-2 mb-2 slot-row-item">
+                                                                                    <input type="time" class="form-control form-control-sm avail-time-start" name="available_days[{{ $index }}][open]" id="avail_open_input_{{ $dayKey }}" data-day-key="{{ $dayKey }}" value="{{ $primaryOpen }}" {{ $isOpen ? '' : 'disabled' }} style="max-width: 140px; background-color: #ffffff;">
+                                                                                    <span class="fw-semibold text-muted small">to</span>
+                                                                                    <input type="time" class="form-control form-control-sm avail-time-end" name="available_days[{{ $index }}][close]" id="avail_close_input_{{ $dayKey }}" data-day-key="{{ $dayKey }}" value="{{ $primaryClose }}" {{ $isOpen ? '' : 'disabled' }} style="max-width: 140px; background-color: #ffffff;">
+                                                                                </div>
+                                                                                @if ($isOpen && !empty($extraSlots))
+                                                                                    @foreach ($extraSlots as $extraIdx => $extraSlot)
+                                                                                        @php
+                                                                                            $sStart = $extraSlot['open'] ?? $extraSlot['start'] ?? '12:00';
+                                                                                            $sEnd = $extraSlot['close'] ?? $extraSlot['end'] ?? '14:00';
+                                                                                            $slotUid = $dayKey . '_' . $loop->index . '_' . rand(100, 999);
+                                                                                        @endphp
+                                                                                        <div class="d-flex align-items-center gap-2 mb-2 extra-slot-item">
+                                                                                            <input type="time" class="form-control form-control-sm" name="available_days[{{ $index }}][slots][{{ $slotUid }}][open]" value="{{ $sStart }}" style="max-width: 140px; background-color: #ffffff;">
+                                                                                            <span class="fw-semibold text-muted small">to</span>
+                                                                                            <input type="time" class="form-control form-control-sm" name="available_days[{{ $index }}][slots][{{ $slotUid }}][close]" value="{{ $sEnd }}" style="max-width: 140px; background-color: #ffffff;">
+                                                                                            <button type="button" class="btn btn-sm btn-icon btn-outline-danger remove-extra-slot-btn ms-1" title="Remove slot">
+                                                                                                <i class="ti ti-x"></i>
+                                                                                            </button>
+                                                                                        </div>
+                                                                                    @endforeach
+                                                                                @endif
+                                                                            </div>
+                                                                        </td>
+                                                                        <td style="padding: 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top; text-align: right;">
+                                                                            <button type="button" class="btn btn-outline-success btn-sm rounded-pill btn-add-day-slot" data-day-key="{{ $dayKey }}" data-day-index="{{ $index }}" {{ $isOpen ? '' : 'disabled' }}>
+                                                                                <i class="ti ti-plus me-1"></i> Add Slot
+                                                                            </button>
+                                                                        </td>
+                                                                    </tr>
+                                                                @endforeach
+                                                            </tbody>
+                                                        </table>
                                                     </div>
                                                 </div>
 
@@ -550,35 +554,8 @@
                                                     @enderror
                                                 </div>
                                             </div>
-                                            {{-- <div class="row">
-                                                <div class="col-md-6">
-                                                    <div class="mb-3">
-                                                        <label class="form-label">{{ __('labels.latitude') }}</label>
-                                                        <input type="text" class="form-control" name="latitude"
-                                                            id="latitude"
-                                                            placeholder="{{ __('labels.enter_latitude') }}"
-                                                            value="{{ old('latitude', $store->latitude ?? '') }}" />
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-6">
-                                                    <div class="mb-3">
-                                                        <label class="form-label">{{ __('labels.longitude') }}</label>
-                                                        <input type="text" class="form-control" name="longitude"
-                                                            id="longitude"
-                                                            placeholder="{{ __('labels.enter_longitude') }}"
-                                                            value="{{ old('longitude', $store->longitude ?? '') }}" />
-                                                    </div>
-                                                </div>
-                                            </div> --}}
-                                        </div>
-                                    </div>
-
-                                    {{-- <div class="card mb-4" id="pills-logos">
-                                        <div class="card-header">
-                                            <h4 class="card-title">{{ __('labels.logo_and_banner') }}</h4>
-                                        </div>
                                         <div class="card-body">
-                                            <div class="mb-3">
+                                            <!-- <div class="mb-3">
                                                 <label class="form-label required">{{ __('labels.store_logo') }}</label>
                                                 <x-filepond_image name="store_logo"
                                                     imageUrl="{{ $store->store_logo ?? null }}" />
@@ -587,15 +564,15 @@
                                                 @enderror
                                             </div>
                                             <div class="mb-3">
+
                                                 <label class="form-label">{{ __('labels.store_banner') }}</label>
                                                 <x-filepond_image name="store_banner"
                                                     imageUrl="{{ $store->store_banner ?? null }}" />
                                                 @error('store_banner')
                                                     <div class="text-danger mt-2">{{ $message }}</div>
                                                 @enderror
-                                            </div>
-                                        </div>
-                                    </div> --}}
+                                          </div> -->
+                                    </div>
 
                                     <!-- Business Documents -->
                                     {{-- <div class="card mb-4" id="pills-documents">
@@ -1002,117 +979,155 @@
                 toggle.addEventListener('change', updateTimingToggle);
             });
 
-            // 5. Available Days Pill Toggle Handler
-            const deliveryDayCbs = document.querySelectorAll('.delivery-day-cb');
-            deliveryDayCbs.forEach(cb => {
-                cb.addEventListener('change', function() {
+            // 5. Available Delivery Schedule Toggle Handler
+            const availToggles = document.querySelectorAll('.available-day-toggle');
+            availToggles.forEach(toggle => {
+                toggle.addEventListener('change', function() {
+                    const dayKey = this.dataset.dayKey;
+                    const statusInput = document.getElementById(`avail_status_input_${dayKey}`);
+                    const closedInput = document.getElementById(`avail_closed_input_${dayKey}`);
+                    const openInput = document.getElementById(`avail_open_input_${dayKey}`);
+                    const closeInput = document.getElementById(`avail_close_input_${dayKey}`);
                     const label = this.nextElementSibling;
-                    const icon = label.querySelector('.day-check-icon');
+
                     if (this.checked) {
-                        label.classList.remove('btn-outline-secondary');
-                        label.classList.add('btn-primary');
-                        if (icon) icon.style.display = 'inline-block';
-                    } else {
-                        label.classList.remove('btn-primary');
-                        label.classList.add('btn-outline-secondary');
-                        if (icon) icon.style.display = 'none';
-                    }
-                });
-            });
-
-            // 6. Time Slots Pill Toggle & Custom Slot Addition Handler
-            const slotCbs = document.querySelectorAll('.slot-cb');
-            slotCbs.forEach(cb => {
-                cb.addEventListener('change', function() {
-                    const itemContainer = this.closest('.slot-pill-item');
-                    const startInput = itemContainer ? itemContainer.querySelector('.slot-start-val') : null;
-                    const endInput = itemContainer ? itemContainer.querySelector('.slot-end-val') : null;
-                    const label = this.nextElementSibling;
-                    
-                    if (this.checked) {
-                        if (startInput) startInput.disabled = false;
-                        if (endInput) endInput.disabled = false;
-                        label.classList.remove('btn-outline-secondary');
-                        label.classList.add('btn-success');
-                    } else {
-                        if (startInput) startInput.disabled = true;
-                        if (endInput) endInput.disabled = true;
-                        label.classList.remove('btn-success');
-                        label.classList.add('btn-outline-secondary');
-                    }
-                });
-            });
-
-            const btnAddSlot = document.getElementById('btn-add-slot');
-            if (btnAddSlot) {
-                btnAddSlot.addEventListener('click', function() {
-                    const startVal = document.getElementById('new-slot-start').value;
-                    const endVal = document.getElementById('new-slot-end').value;
-                    if (!startVal || !endVal) return;
-
-                    const wrapper = document.getElementById('delivery-slots-wrapper');
-                    if (!wrapper) return;
-
-                    // Check if already exists
-                    let exists = false;
-                    wrapper.querySelectorAll('.slot-pill-item').forEach(item => {
-                        const s = item.querySelector('.slot-start-val')?.value;
-                        const e = item.querySelector('.slot-end-val')?.value;
-                        if (s === startVal && e === endVal) {
-                            exists = true;
-                            const cb = item.querySelector('.slot-cb');
-                            const startInput = item.querySelector('.slot-start-val');
-                            const endInput = item.querySelector('.slot-end-val');
-                            if (cb) cb.checked = true;
-                            if (startInput) startInput.disabled = false;
-                            if (endInput) endInput.disabled = false;
-                            const label = item.querySelector('.slot-label');
-                            if (label) {
-                                label.classList.remove('btn-outline-secondary');
-                                label.classList.add('btn-success');
-                            }
+                        if (statusInput) statusInput.value = '1';
+                        if (closedInput) closedInput.disabled = true;
+                        if (label) label.textContent = 'Active';
+                        if (openInput) {
+                            openInput.disabled = false;
+                            if (!openInput.value) openInput.value = '00:00';
                         }
-                    });
-                    if (exists) return;
+                        if (closeInput) {
+                            closeInput.disabled = false;
+                            if (!closeInput.value) closeInput.value = '23:59';
+                        }
+                    } else {
+                        if (statusInput) statusInput.value = '0';
+                        if (closedInput) closedInput.disabled = false;
+                        if (label) label.textContent = 'Inactive';
+                        if (openInput) {
+                            openInput.disabled = true;
+                            openInput.value = '';
+                        }
+                        if (closeInput) {
+                            closeInput.disabled = true;
+                            closeInput.value = '';
+                        }
+                    }
+                });
+            });
 
-                    const newIndex = Date.now();
-                    const itemHtml = `
-                        <div class="form-check form-check-inline slot-pill-item p-0 me-1 mb-1" id="slot_item_${newIndex}">
-                            <input type="hidden" name="time_slots[${newIndex}][start]" class="slot-start-val" value="${startVal}">
-                            <input type="hidden" name="time_slots[${newIndex}][end]" class="slot-end-val" value="${endVal}">
-                            <input class="form-check-input d-none slot-cb" type="checkbox" 
-                                id="del_slot_${newIndex}" checked data-index="${newIndex}">
-                            <label class="btn btn-success btn-sm px-3 py-2 rounded-pill slot-label" 
-                                for="del_slot_${newIndex}" style="cursor: pointer; font-weight: 600;">
-                                <i class="ti ti-clock me-1"></i>
-                                <span class="slot-text">${startVal} - ${endVal}</span>
-                            </label>
-                        </div>
-                    `;
-                    wrapper.insertAdjacentHTML('beforeend', itemHtml);
+            // 6. Copy Monday's Delivery Schedule & All Slots to All Days Handler
+            const btnCopyDeliveryMon = document.getElementById('btn-copy-delivery-monday');
+            if (btnCopyDeliveryMon) {
+                btnCopyDeliveryMon.addEventListener('click', function() {
+                    const monOpenInput = document.getElementById('avail_open_input_monday');
+                    const monCloseInput = document.getElementById('avail_close_input_monday');
+                    const monOpen = monOpenInput ? monOpenInput.value : '00:00';
+                    const monClose = monCloseInput ? monCloseInput.value : '23:59';
 
-                    const newCb = document.getElementById(`del_slot_${newIndex}`);
-                    if (newCb) {
-                        newCb.addEventListener('change', function() {
-                            const itemContainer = this.closest('.slot-pill-item');
-                            const startInput = itemContainer ? itemContainer.querySelector('.slot-start-val') : null;
-                            const endInput = itemContainer ? itemContainer.querySelector('.slot-end-val') : null;
-                            const label = this.nextElementSibling;
-                            if (this.checked) {
-                                if (startInput) startInput.disabled = false;
-                                if (endInput) endInput.disabled = false;
-                                label.classList.remove('btn-outline-secondary');
-                                label.classList.add('btn-success');
-                            } else {
-                                if (startInput) startInput.disabled = true;
-                                if (endInput) endInput.disabled = true;
-                                label.classList.remove('btn-success');
-                                label.classList.add('btn-outline-secondary');
+                    const monToggle = document.getElementById('avail_day_toggle_0');
+                    const isMonActive = monToggle ? monToggle.checked : true;
+
+                    // Collect all extra slots from Monday
+                    const monContainer = document.getElementById('day_slots_container_monday');
+                    const monExtraSlots = [];
+                    if (monContainer) {
+                        monContainer.querySelectorAll('.extra-slot-item').forEach(item => {
+                            const startInput = item.querySelector('input[name*="[open]"], input[name*="[start]"]');
+                            const endInput = item.querySelector('input[name*="[close]"], input[name*="[end]"]');
+                            if (startInput && endInput) {
+                                monExtraSlots.push({
+                                    start: startInput.value,
+                                    end: endInput.value
+                                });
                             }
                         });
                     }
+
+                    const days = ['tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+                    days.forEach((dayKey, idx) => {
+                        const index = idx + 1;
+                        const toggle = document.getElementById(`avail_day_toggle_${index}`);
+                        const statusInput = document.getElementById(`avail_status_input_${dayKey}`);
+                        const closedInput = document.getElementById(`avail_closed_input_${dayKey}`);
+                        const openInput = document.getElementById(`avail_open_input_${dayKey}`);
+                        const closeInput = document.getElementById(`avail_close_input_${dayKey}`);
+                        const container = document.getElementById(`day_slots_container_${dayKey}`);
+
+                        if (toggle) {
+                            toggle.checked = isMonActive;
+                            const label = toggle.nextElementSibling;
+                            if (label) label.textContent = isMonActive ? 'Active' : 'Inactive';
+                        }
+                        if (statusInput) statusInput.value = isMonActive ? '1' : '0';
+                        if (closedInput) closedInput.disabled = isMonActive;
+                        if (openInput) {
+                            openInput.value = isMonActive ? monOpen : '';
+                            openInput.disabled = !isMonActive;
+                        }
+                        if (closeInput) {
+                            closeInput.value = isMonActive ? monClose : '';
+                            closeInput.disabled = !isMonActive;
+                        }
+
+                        if (container) {
+                            // Remove existing extra slots
+                            container.querySelectorAll('.extra-slot-item').forEach(el => el.remove());
+
+                            // Clone Monday's extra slots if active
+                            if (isMonActive && monExtraSlots.length > 0) {
+                                monExtraSlots.forEach(slot => {
+                                    const uniqueId = Date.now() + Math.floor(Math.random() * 100000);
+                                    const slotHtml = `
+                                        <div class="d-flex align-items-center gap-2 mb-2 extra-slot-item">
+                                            <input type="time" class="form-control form-control-sm" name="available_days[${index}][slots][${uniqueId}][open]" value="${slot.start}" style="max-width: 140px; background-color: #ffffff;">
+                                            <span class="fw-semibold text-muted small">to</span>
+                                            <input type="time" class="form-control form-control-sm" name="available_days[${index}][slots][${uniqueId}][close]" value="${slot.end}" style="max-width: 140px; background-color: #ffffff;">
+                                            <button type="button" class="btn btn-sm btn-icon btn-outline-danger remove-extra-slot-btn ms-1" title="Remove slot">
+                                                <i class="ti ti-x"></i>
+                                            </button>
+                                        </div>
+                                    `;
+                                    container.insertAdjacentHTML('beforeend', slotHtml);
+                                });
+                            }
+                        }
+                    });
                 });
             }
+
+            // 7. Dynamic + Add Slot Handler per Day
+            document.querySelectorAll('.btn-add-day-slot').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const dayKey = this.dataset.dayKey;
+                    const dayIndex = this.dataset.dayIndex;
+                    const container = document.getElementById(`day_slots_container_${dayKey}`);
+                    if (!container) return;
+
+                    const uniqueId = Date.now() + Math.floor(Math.random() * 1000);
+                    const slotHtml = `
+                        <div class="d-flex align-items-center gap-2 mb-2 extra-slot-item">
+                            <input type="time" class="form-control form-control-sm" name="available_days[${dayIndex}][slots][${uniqueId}][open]" value="12:00" style="max-width: 140px; background-color: #ffffff;">
+                            <span class="fw-semibold text-muted small">to</span>
+                            <input type="time" class="form-control form-control-sm" name="available_days[${dayIndex}][slots][${uniqueId}][close]" value="14:00" style="max-width: 140px; background-color: #ffffff;">
+                            <button type="button" class="btn btn-sm btn-icon btn-outline-danger remove-extra-slot-btn ms-1" title="Remove slot">
+                                <i class="ti ti-x"></i>
+                            </button>
+                        </div>
+                    `;
+                    container.insertAdjacentHTML('beforeend', slotHtml);
+                });
+            });
+
+            document.addEventListener('click', function(e) {
+                const removeBtn = e.target.closest('.remove-extra-slot-btn');
+                if (removeBtn) {
+                    const slotRow = removeBtn.closest('.extra-slot-item');
+                    if (slotRow) slotRow.remove();
+                }
+            });
 
             // Initialize state
             toggleDeliveryFields();

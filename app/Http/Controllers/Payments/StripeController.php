@@ -199,7 +199,8 @@ class StripeController extends Controller
                     'seller_subscription_id' => 'required|integer',
                     'seller_id' => 'required|integer',
                     'user_id' => 'nullable|integer',
-                ])->validate();
+                ]
+            )->validate();
 
             Stripe::setApiKey($this->secretKey);
 
@@ -243,7 +244,8 @@ class StripeController extends Controller
                     'currency' => 'nullable|string',
                     'description' => 'nullable|string',
                     'transaction_id' => 'required|string',
-                ])->validate();
+                ]
+            )->validate();
             Stripe::setApiKey($this->secretKey);
 
             $paymentIntent = PaymentIntent::create([
@@ -307,7 +309,7 @@ class StripeController extends Controller
         $signature = $request->header('Stripe-Signature');
         $endpointSecret = $this->webhookSecret;
 
-//        Log::info("Stripe Webhook Payload: " . $payload);
+        //        Log::info("Stripe Webhook Payload: " . $payload);
 
         DB::beginTransaction();
         try {
@@ -328,7 +330,6 @@ class StripeController extends Controller
 
             DB::commit();
             return response()->json(['status' => 'success'], 200);
-
         } catch (\Exception $e) {
             DB::rollBack();
             Log::info("Stripe Webhook Payload: " . $payload);
@@ -470,7 +471,7 @@ class StripeController extends Controller
         }
         if ($paymentType === 'wallet_recharge') {
             $refundAmount = $data->amount_refunded / 100;
-            $result = Wallet::captureRefund(transactionId: $transaction->id, refundAmount:$refundAmount);
+            $result = Wallet::captureRefund(transactionId: $transaction->id, refundAmount: $refundAmount);
             if (!$result['success']) {
                 Log::error("Wallet Refund Failed: " . $result['message']);
                 return;
@@ -650,135 +651,354 @@ class StripeController extends Controller
     public function createAccountOnboardingLink(Request $request): JsonResponse
     {
         try {
+
             $user = auth()->user();
+
             $seller = $user?->seller();
 
             if (!$seller) {
                 return ApiResponseType::sendJsonResponse(
                     success: false,
                     message: 'Unauthorized: Seller profile not found',
-                    data: null
+                    data: null,
+                    status: 401
                 );
             }
 
+
             $storeId = $request->input('store_id');
-            $store = null;
 
             if ($storeId) {
-                $store = Store::where('id', $storeId)->where('seller_id', $seller->id)->first();
+
+                $store = Store::where('id', $storeId)
+                    ->where('seller_id', $seller->id)
+                    ->first();
+
                 if (!$store) {
                     return ApiResponseType::sendJsonResponse(
                         success: false,
                         message: 'Unauthorized store access: This store does not belong to you',
-                        data: null
+                        data: null,
+                        status: 403
                     );
                 }
             } else {
-                $store = Store::where('seller_id', $seller->id)->first();
+
+                $store = Store::where('seller_id', $seller->id)
+                    ->first();
             }
 
             if (!$store) {
                 return ApiResponseType::sendJsonResponse(
                     success: false,
                     message: 'No store found to connect with Stripe',
-                    data: null
+                    data: null,
+                    status: 404
                 );
             }
 
+
             Stripe::setApiKey($this->secretKey);
 
-            // If stripe_number exists, query live Stripe Account to check if details are submitted / connected
-            if (!empty($store->stripe_number)) {
-                try {
-                    $account = Account::retrieve($store->stripe_number);
-                    if (!empty($account->details_submitted) || !empty($account->payouts_enabled)) {
-                        // Automatically sync metadata
-                        $metadata = is_array($store->metadata) ? $store->metadata : (json_decode($store->metadata ?? '{}', true) ?: []);
-                        $metadata['stripe_payouts_enabled'] = true;
-                        $store->metadata = $metadata;
-                        $store->save();
 
-                        $loginLink = Account::createLoginLink($store->stripe_number);
-                        return ApiResponseType::sendJsonResponse(
-                            success: true,
-                            message: 'Store is already connected to Stripe Express',
-                            data: [
-                                'is_connected' => true,
-                                'stripe_number' => $store->stripe_number,
-                                'dashboard_url' => $loginLink->url,
-                                'onboarding_url' => null,
-                                'url' => $loginLink->url,
-                            ]
-                        );
+            $stripeAccountId = null;
+            $existingAccountValid = false;
+
+
+            if (!empty($store->stripe_number)) {
+
+                try {
+
+                    $account = Account::retrieve(
+                        $store->stripe_number
+                    );
+
+
+                    if (!empty($account->id)) {
+
+                        $stripeAccountId = $account->id;
+
+                        $existingAccountValid = true;
+
+
+                        if (
+                            !empty($account->details_submitted) ||
+                            !empty($account->payouts_enabled)
+                        ) {
+
+
+                            $metadata = is_array($store->metadata)
+                                ? $store->metadata
+                                : (
+                                    json_decode(
+                                        $store->metadata ?? '{}',
+                                        true
+                                    ) ?: []
+                                );
+
+                            $metadata['stripe_details_submitted'] =
+                                (bool) $account->details_submitted;
+
+                            $metadata['stripe_payouts_enabled'] =
+                                (bool) $account->payouts_enabled;
+
+                            $store->metadata = $metadata;
+
+                            $store->save();
+
+
+                            $loginLink = Account::createLoginLink(
+                                $stripeAccountId
+                            );
+
+                            return ApiResponseType::sendJsonResponse(
+                                success: true,
+                                message: 'Store is already connected to Stripe Express',
+                                data: [
+                                    'is_connected' => true,
+                                    'stripe_number' => $stripeAccountId,
+                                    'dashboard_url' => $loginLink->url,
+                                    'onboarding_url' => null,
+                                    'url' => $loginLink->url,
+                                ]
+                            );
+                        }
                     }
-                } catch (\Exception $e) {
-                    // Onboarding not finished yet on Stripe -> proceed to generate onboarding link
+                } catch (\Throwable $e) {
+
+
+                    $stripeAccountId = null;
+
+                    $existingAccountValid = false;
                 }
             }
 
-            if (empty($store->stripe_number)) {
-                $countryIso2 = $this->resolveIso2Country($request->input('country'), $store);
+
+
+            if (!$existingAccountValid) {
+
+                /*
+            |--------------------------------------------------------------------------
+            | Resolve Country
+            |--------------------------------------------------------------------------
+            */
+                $countryIso2 = $this->resolveIso2Country(
+                    $request->input('country'),
+                    $store
+                );
+
+                /*
+            |--------------------------------------------------------------------------
+            | Stripe Account Parameters
+            |--------------------------------------------------------------------------
+            */
                 $accountParams = [
                     'type' => 'express',
+
                     'country' => $countryIso2,
+
                     'capabilities' => [
-                        'card_payments' => ['requested' => true],
-                        'transfers' => ['requested' => true],
+                        'card_payments' => [
+                            'requested' => true,
+                        ],
+
+                        'transfers' => [
+                            'requested' => true,
+                        ],
                     ],
+
                     'metadata' => [
-                        'store_id' => (string)$store->id,
-                        'seller_id' => (string)$store->seller_id,
+                        'store_id' => (string) $store->id,
+                        'seller_id' => (string) $store->seller_id,
                     ],
                 ];
 
-                $email = $this->resolveValidEmail($store, $user);
+                /*
+            |--------------------------------------------------------------------------
+            | Resolve Email
+            |--------------------------------------------------------------------------
+            */
+                $email = $this->resolveValidEmail(
+                    $store,
+                    $user
+                );
+
                 if (!empty($email)) {
                     $accountParams['email'] = $email;
                 }
 
+                /*
+            |--------------------------------------------------------------------------
+            | Create Stripe Express Account
+            |--------------------------------------------------------------------------
+            */
                 try {
-                    $account = Account::create($accountParams);
+
+                    $account = Account::create(
+                        $accountParams
+                    );
                 } catch (\Stripe\Exception\InvalidRequestException $e) {
-                    if (str_contains(strtolower($e->getMessage()), 'cannot be created by platforms')) {
+
+                    /*
+                |--------------------------------------------------------------------------
+                | Country fallback
+                |--------------------------------------------------------------------------
+                */
+                    if (
+                        str_contains(
+                            strtolower($e->getMessage()),
+                            'cannot be created by platforms'
+                        )
+                    ) {
+
                         $accountParams['country'] = 'AU';
-                        $account = Account::create($accountParams);
+
+                        $account = Account::create(
+                            $accountParams
+                        );
                     } else {
+
                         throw $e;
                     }
                 }
-                $store->stripe_number = $account->id;
+
+                /*
+            |--------------------------------------------------------------------------
+            | Get New Stripe Account ID
+            |--------------------------------------------------------------------------
+            */
+                $stripeAccountId = $account->id;
+
+                /*
+            |--------------------------------------------------------------------------
+            | Save NEW Stripe Account ID
+            |--------------------------------------------------------------------------
+            */
+                $store->stripe_number = $stripeAccountId;
+
+                /*
+            |--------------------------------------------------------------------------
+            | Reset Stripe metadata
+            |--------------------------------------------------------------------------
+            */
+                $metadata = is_array($store->metadata)
+                    ? $store->metadata
+                    : (
+                        json_decode(
+                            $store->metadata ?? '{}',
+                            true
+                        ) ?: []
+                    );
+
+                $metadata['stripe_details_submitted'] = false;
+
+                $metadata['stripe_payouts_enabled'] = false;
+
+                $store->metadata = $metadata;
+
                 $store->save();
             }
 
-            $stripeAccountId = $store->stripe_number;
+            /*
+        |--------------------------------------------------------------------------
+        | STEP 4:
+        | Make sure Stripe Account ID exists
+        |--------------------------------------------------------------------------
+        */
+            if (empty($stripeAccountId)) {
 
-            $refreshUrl = $request->input('refresh_url', config('app.url') . '/seller/stores');
-            $returnUrl = $request->input('return_url', config('app.url') . '/seller/stores');
+                return ApiResponseType::sendJsonResponse(
+                    success: false,
+                    message: 'Unable to create or retrieve Stripe account',
+                    data: null,
+                    status: 500
+                );
+            }
 
-            // Generate hosted onboarding link
+            /*
+        |--------------------------------------------------------------------------
+        | STEP 5:
+        | Onboarding Refresh URL
+        |--------------------------------------------------------------------------
+        */
+            $refreshUrl = $request->input(
+                'refresh_url',
+                config('app.url') . '/seller/stores'
+            );
+
+            /*
+        |--------------------------------------------------------------------------
+        | STEP 6:
+        | Onboarding Return URL
+        |--------------------------------------------------------------------------
+        */
+            $returnUrl = $request->input(
+                'return_url',
+                config('app.url') . '/seller/stores'
+            );
+
+            /*
+        |--------------------------------------------------------------------------
+        | STEP 7:
+        | Create Stripe Hosted Onboarding Link
+        |--------------------------------------------------------------------------
+        */
             $accountLink = AccountLink::create([
                 'account' => $stripeAccountId,
+
                 'refresh_url' => $refreshUrl,
+
                 'return_url' => $returnUrl,
+
                 'type' => 'account_onboarding',
             ]);
 
+            /*
+        |--------------------------------------------------------------------------
+        | STEP 8:
+        | Return Response
+        |--------------------------------------------------------------------------
+        */
             return ApiResponseType::sendJsonResponse(
                 success: true,
                 message: 'Onboarding URL generated successfully',
                 data: [
                     'is_connected' => false,
+
                     'stripe_number' => $stripeAccountId,
+
                     'dashboard_url' => null,
+
                     'onboarding_url' => $accountLink->url,
+
                     'url' => $accountLink->url,
                 ]
             );
-        } catch (Exception $e) {
+        } catch (\Stripe\Exception\ApiErrorException $e) {
+
+            /*
+        |--------------------------------------------------------------------------
+        | Stripe API Error
+        |--------------------------------------------------------------------------
+        */
             return ApiResponseType::sendJsonResponse(
                 success: false,
                 message: $e->getMessage(),
-                data: null
+                data: null,
+                status: 400
+            );
+        } catch (Exception $e) {
+
+            /*
+        |--------------------------------------------------------------------------
+        | General Error
+        |--------------------------------------------------------------------------
+        */
+            return ApiResponseType::sendJsonResponse(
+                success: false,
+                message: $e->getMessage(),
+                data: null,
+                status: 500
             );
         }
     }
@@ -935,11 +1155,48 @@ class StripeController extends Controller
     private function resolveIso2Country(?string $requestCountry, ?Store $store): string
     {
         $supportedCountries = [
-            'AT', 'AU', 'BE', 'BG', 'BR', 'CA', 'CH', 'CY', 'CZ', 'DE',
-            'DK', 'EE', 'ES', 'FI', 'FR', 'GB', 'GR', 'HK', 'HR', 'HU',
-            'IE', 'IN', 'IT', 'JP', 'LT', 'LU', 'LV', 'MT', 'MX', 'MY',
-            'NL', 'NO', 'NZ', 'PL', 'PT', 'RO', 'SE', 'SG', 'SI', 'SK',
-            'TH', 'US'
+            'AT',
+            'AU',
+            'BE',
+            'BG',
+            'BR',
+            'CA',
+            'CH',
+            'CY',
+            'CZ',
+            'DE',
+            'DK',
+            'EE',
+            'ES',
+            'FI',
+            'FR',
+            'GB',
+            'GR',
+            'HK',
+            'HR',
+            'HU',
+            'IE',
+            'IN',
+            'IT',
+            'JP',
+            'LT',
+            'LU',
+            'LV',
+            'MT',
+            'MX',
+            'MY',
+            'NL',
+            'NO',
+            'NZ',
+            'PL',
+            'PT',
+            'RO',
+            'SE',
+            'SG',
+            'SI',
+            'SK',
+            'TH',
+            'US'
         ];
 
         $candidate = null;

@@ -232,6 +232,42 @@ document.addEventListener('DOMContentLoaded', function () {
         window.history.replaceState({}, '', newUrl);
     }
 
+    // Step-by-step real-time validation helper
+    function validateCurrentStep(step) {
+        const currentStepEl = document.querySelector(`.wizard-step[data-step="${step}"]`);
+        if (!currentStepEl) return true;
+
+        let isValid = true;
+
+        if (step === 1) {
+            const catInput = document.getElementById('selected_category');
+            if (!catInput || !catInput.value) {
+                alert('Please select a category before moving to the next step.');
+                return false;
+            }
+        } else if (step === 2) {
+            const titleInput = currentStepEl.querySelector('input[name="title"]');
+            if (titleInput && !titleInput.value.trim()) {
+                titleInput.classList.add('is-invalid');
+                titleInput.focus();
+                isValid = false;
+            } else if (titleInput) {
+                titleInput.classList.remove('is-invalid');
+            }
+        } else if (step === 6) {
+            const shortDesc = currentStepEl.querySelector('textarea[name="short_description"]');
+            if (shortDesc && !shortDesc.value.trim()) {
+                shortDesc.classList.add('is-invalid');
+                shortDesc.focus();
+                isValid = false;
+            } else if (shortDesc) {
+                shortDesc.classList.remove('is-invalid');
+            }
+        }
+
+        return isValid;
+    }
+
     // Button navigation
     document.getElementById('prevStep')?.addEventListener('click', () => {
         if (currentStep > 1) {
@@ -241,6 +277,10 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     document.getElementById('nextStep')?.addEventListener('click', (e) => {
+        if (!validateCurrentStep(currentStep)) {
+            e.preventDefault();
+            return;
+        }
         if (currentStep < totalSteps) {
             currentStep++;
             updateWizard();
@@ -253,8 +293,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Tab (step) navigation
     tabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-            currentStep = parseInt(tab.dataset.step);
+        tab.addEventListener('click', (e) => {
+            const targetStep = parseInt(tab.dataset.step);
+            if (targetStep > currentStep && !validateCurrentStep(currentStep)) {
+                e.preventDefault();
+                return;
+            }
+            currentStep = targetStep;
             updateWizard();
         });
     });
@@ -965,11 +1010,9 @@ function initializeSimplePricing() {
                                 <table class="table table-bordered table-sm">
                                     <thead class="table-light">
                                         <tr>
-                                            <th>Price</th>
-                                            <th>Special Price</th>
-                                            <th>Cost</th>
+                                            <th>Base Price <span class="text-danger">*</span></th>
+                                            <th>Discounted Price (Optional)</th>
                                             <th>Stock</th>
-                                            <th>SKU</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -977,7 +1020,7 @@ function initializeSimplePricing() {
                                             <td>
                                                 <div class="input-group input-group-sm">
                                                     <span class="input-group-text">${currencySymbol}</span>
-                                                    <input type="number" class="form-control store-price" name="store_pricing[${store.id}][price]" step="0.01" min="0" value="${storePrice}">
+                                                    <input type="number" class="form-control store-price" name="store_pricing[${store.id}][price]" step="0.01" min="0" value="${storePrice}" required>
                                                 </div>
                                             </td>
                                             <td>
@@ -986,17 +1029,14 @@ function initializeSimplePricing() {
                                                     <input type="number" class="form-control store-special-price" name="store_pricing[${store.id}][special_price]" step="0.01" min="0" value="${storeSpecialPrice}">
                                                 </div>
                                             </td>
-                                            <td>
-                                                <div class="input-group input-group-sm">
-                                                    <span class="input-group-text">${currencySymbol}</span>
-                                                    <input type="number" class="form-control store-cost" name="store_pricing[${store.id}][cost]" step="0.01" min="0" value="${storeCost}">
-                                                </div>
+                                            <td class="d-none">
+                                                <input type="hidden" class="store-cost" name="store_pricing[${store.id}][cost]" value="${storeCost}">
                                             </td>
                                             <td>
                                                 <input type="number" class="form-control form-control-sm store-stock" name="store_pricing[${store.id}][stock]" min="0" value="${storeStock}">
                                             </td>
-                                            <td>
-                                                <input type="text" class="form-control form-control-sm store-sku" name="store_pricing[${store.id}][sku]" value="${storeSku}">
+                                            <td class="d-none">
+                                                <input type="hidden" class="store-sku" name="store_pricing[${store.id}][sku]" value="${storeSku}">
                                             </td>
                                         </tr>
                                     </tbody>
@@ -1064,11 +1104,9 @@ function updateVariantPricing() {
                                     <thead class="table-light">
                                         <tr>
                                             <th>Variant</th>
-                                            <th>Price</th>
-                                            <th>Special Price</th>
-                                            <th>Cost</th>
+                                            <th>Base Price <span class="text-danger">*</span></th>
+                                            <th>Discounted Price (Optional)</th>
                                             <th>Stock</th>
-                                            <th>SKU</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -1140,7 +1178,7 @@ function updateVariantPricing() {
                                                     <td>
                                                         <div class="input-group input-group-sm">
                                                             <span class="input-group-text">${currencySymbol}</span>
-                                                            <input type="number" class="form-control store-price" name="variant_pricing[${store.id}][${variantId}][price]" step="0.01" min="0" value="${storePrice}">
+                                                            <input type="number" class="form-control store-price" name="variant_pricing[${store.id}][${variantId}][price]" step="0.01" min="0" value="${storePrice}" required>
                                                         </div>
                                                     </td>
                                                     <td>
@@ -1149,17 +1187,14 @@ function updateVariantPricing() {
                                                             <input type="number" class="form-control store-special-price" name="variant_pricing[${store.id}][${variantId}][special_price]" step="0.01" min="0" value="${storeSpecialPrice}">
                                                         </div>
                                                     </td>
-                                                    <td>
-                                                        <div class="input-group input-group-sm">
-                                                            <span class="input-group-text">${currencySymbol}</span>
-                                                            <input type="number" class="form-control store-cost" name="variant_pricing[${store.id}][${variantId}][cost]" step="0.01" min="0" value="${storeCost}">
-                                                        </div>
+                                                    <td class="d-none">
+                                                        <input type="hidden" class="store-cost" name="variant_pricing[${store.id}][${variantId}][cost]" value="${storeCost}">
                                                     </td>
                                                     <td>
                                                         <input type="number" class="form-control form-control-sm store-stock" name="variant_pricing[${store.id}][${variantId}][stock]" min="0" value="${storeStock}">
                                                     </td>
-                                                    <td>
-                                                        <input type="text" class="form-control form-control-sm store-sku" name="variant_pricing[${store.id}][${variantId}][sku]" value="${storeSku}">
+                                                    <td class="d-none">
+                                                        <input type="hidden" class="store-sku" name="variant_pricing[${store.id}][${variantId}][sku]" value="${storeSku}">
                                                     </td>
                                                 </tr>
                                             `;

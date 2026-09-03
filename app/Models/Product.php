@@ -76,6 +76,7 @@ class Product extends Model implements HasMedia
         'made_in',
         'metadata',
         'image_fit',
+        'is_autosave',
         'created_at',
         'updated_at',
     ];
@@ -84,6 +85,7 @@ class Product extends Model implements HasMedia
         'metadata' => 'array',
         'custom_fields' => 'array',
         'base_prep_time' => 'integer',
+        'is_autosave' => 'boolean',
     ];
 
     /**

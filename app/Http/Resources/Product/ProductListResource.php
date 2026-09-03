@@ -19,6 +19,8 @@ class ProductListResource extends JsonResource
 
         return [
             'id' => $this->id,
+            'autoproduct_id' => $this->id,
+            'is_autosave' => (int)($this->is_autosave ?? 0),
             'uuid' => $this->uuid,
             'category_id' => $this->category_id,
             'brand_id' => $this->brand_id,

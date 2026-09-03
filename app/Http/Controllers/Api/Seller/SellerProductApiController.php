@@ -178,21 +178,27 @@ class SellerProductApiController extends Controller
             }
             $validated['seller_id'] = $seller->id;
 
-            // Pre-check subscription usage before creating (multivendor only)
-            if ($error = $this->ensureCanUseOrError($validated['seller_id'], SubscriptionPlanKeyEnum::PRODUCT_LIMIT())) {
-                return $error;
+            if (!$request->autoproduct_id) {
+                // Pre-check subscription usage before creating new product (multivendor only)
+                if ($error = $this->ensureCanUseOrError($validated['seller_id'], SubscriptionPlanKeyEnum::PRODUCT_LIMIT())) {
+                    return $error;
+                }
             }
 
             event(new ProductBeforeCreate());
             $result = $this->productService->storeProduct($validated, $request);
             event(new ProductAfterCreate($result['product']));
 
-            // Update usage after successful creation (multivendor only)
-            $this->recordUsageIfMultivendor($validated['seller_id'], SubscriptionPlanKeyEnum::PRODUCT_LIMIT());
+            // Update usage after successful creation of new product (multivendor only)
+            if (!$request->autoproduct_id) {
+                $this->recordUsageIfMultivendor($validated['seller_id'], SubscriptionPlanKeyEnum::PRODUCT_LIMIT());
+            }
 
             return ApiResponseType::sendJsonResponse(true, __('labels.product_created_successfully'), [
                 'product_id' => $result['product']->id,
+                'autoproduct_id' => $result['product']->id,
                 'product_uuid' => $result['product']->uuid,
+                'is_autosave' => (int)($result['product']->is_autosave ?? 0),
             ], 201);
         } catch (AuthorizationException) {
             return ApiResponseType::sendJsonResponse(false, __('labels.permission_denied'), [], 403);

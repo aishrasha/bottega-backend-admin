@@ -309,24 +309,52 @@ class ProductService
     {
         DB::beginTransaction();
         try {
-            if ($mode === 'create') {
-                $product = $this->createProduct($validated);
-            } else {
-                $this->updateProductDetails($product, $validated);
-            }
-            $product->taxClasses()->sync($validated['tax_groups'] ?? []);
-            $pricingData = json_decode($validated['pricing'], true);
-            // Decide based on incoming request, so we can switch type on update as well
-            $incomingIsVariant = ($validated['type'] ?? $product->type) === 'variant' && isset($validated['variants_json']);
-            $isVariant = $incomingIsVariant;
-            if ($isVariant) {
-                $this->processVariantProduct($product, $validated, $pricingData, $mode, $request);
-            } else {
-                // If switching from variant -> simple during update, clean up old variants first
-                if ($mode === 'update' && $product->type === 'variant') {
-                    $this->cleanupAllVariants($product);
+            $isAutosave = $request->boolean('autosave') || $request->input('autosave') == 1;
+            $autoproductId = (int)$request->input('autoproduct_id', 0);
+
+            if ($mode === 'create' && $autoproductId > 0) {
+                $sellerId = $validated['seller_id'] ?? auth()->user()?->seller()?->id;
+                if ($sellerId) {
+                    $existingProduct = Product::where('id', $autoproductId)->where('seller_id', $sellerId)->first();
+                    if ($existingProduct) {
+                        $product = $existingProduct;
+                        $mode = 'update';
+                    }
                 }
-                $this->processSimpleProduct($product, $validated, $pricingData, $mode);
+            }
+
+            if ($isAutosave) {
+                $validated['is_autosave'] = true;
+            } else {
+                $validated['is_autosave'] = false;
+            }
+
+            if ($mode === 'create') {
+                $product = $this->createProduct($validated, $isAutosave);
+            } else {
+                $this->updateProductDetails($product, $validated, $isAutosave);
+            }
+
+            if (!empty($validated['tax_groups'])) {
+                $product->taxClasses()->sync($validated['tax_groups']);
+            }
+
+            if (!empty($validated['pricing'])) {
+                $pricingData = is_array($validated['pricing']) ? $validated['pricing'] : json_decode($validated['pricing'], true);
+                if (is_array($pricingData)) {
+                    // Decide based on incoming request, so we can switch type on update as well
+                    $incomingIsVariant = ($validated['type'] ?? $product->type) === 'variant' && isset($validated['variants_json']);
+                    $isVariant = $incomingIsVariant;
+                    if ($isVariant) {
+                        $this->processVariantProduct($product, $validated, $pricingData, $mode, $request);
+                    } else {
+                        // If switching from variant -> simple during update, clean up old variants first
+                        if ($mode === 'update' && $product->type === 'variant') {
+                            $this->cleanupAllVariants($product);
+                        }
+                        $this->processSimpleProduct($product, $validated, $pricingData, $mode);
+                    }
+                }
             }
 
             $this->handleMediaUploads($product, $request);
@@ -552,22 +580,28 @@ class ProductService
         }
     }
 
-    private function createProduct(array $validated)
+    private function createProduct(array $validated, bool $isAutosave = false)
     {
+        $title = !empty($validated['title']) ? $validated['title'] : 'Draft Product';
+        $shortDescription = !empty($validated['short_description']) ? $validated['short_description'] : 'Draft product description';
+        $categoryId = !empty($validated['category_id']) ? $validated['category_id'] : (Category::first()?->id ?? 1);
+        $type = !empty($validated['type']) ? $validated['type'] : 'simple';
+
         $product = Product::create([
             'seller_id' => $validated['seller_id'],
-            'category_id' => $validated['category_id'],
+            'category_id' => $categoryId,
             'brand_id' => $validated['brand_id'] ?? null,
-            'title' => $validated['title'],
-            'type' => $validated['type'],
+            'title' => $title,
+            'type' => $type,
+            'is_autosave' => $isAutosave,
             'base_prep_time' => $validated['base_prep_time'] ?? 0,
-            'short_description' => $validated['short_description'],
+            'short_description' => $shortDescription,
             'description' => $validated['description'] ?? null,
             'indicator' => $validated['indicator'] ?? null,
             'image_fit' => $validated['image_fit'] ?? 'cover',
             'minimum_order_quantity' => $validated['minimum_order_quantity'] ?? 1,
             'quantity_step_size' => $validated['quantity_step_size'] ?? 1,
-            'total_allowed_quantity' => $validated['total_allowed_quantity'] ?? null,
+            'total_allowed_quantity' => $validated['total_allowed_quantity'] ?? 1,
             'is_returnable' => (string)($validated['is_returnable'] ?? 0),
             'returnable_days' => $validated['returnable_days'] ?? null,
             'is_cancelable' => (string)($validated['is_cancelable'] ?? 0),
@@ -583,13 +617,19 @@ class ProductService
             'custom_fields' => $validated['custom_fields'] ?? null,
             'is_inclusive_tax' => (string)($validated['is_inclusive_tax'] ?? 0),
         ]);
-        $category = Category::findOrFail($validated['category_id']);
-        if ($category->requires_approval) {
+
+        if ($isAutosave) {
             $product->setStatusAttribute(ProductStatusEnum::DRAFT());
             $product->setVerificationStatus(ProductVarificationStatusEnum::PENDING());
         } else {
-            $product->setStatusAttribute(ProductStatusEnum::ACTIVE());
-            $product->setVerificationStatus(ProductVarificationStatusEnum::APPROVED());
+            $category = Category::find($categoryId);
+            if ($category && $category->requires_approval) {
+                $product->setStatusAttribute(ProductStatusEnum::DRAFT());
+                $product->setVerificationStatus(ProductVarificationStatusEnum::PENDING());
+            } else {
+                $product->setStatusAttribute(ProductStatusEnum::ACTIVE());
+                $product->setVerificationStatus(ProductVarificationStatusEnum::APPROVED());
+            }
         }
         $product->save();
         event(new ProductStatusAfterUpdate($product));
@@ -806,49 +846,58 @@ class ProductService
         }
     }
 
-    private function updateProductDetails(Product $product, array $validated): void
+    private function updateProductDetails(Product $product, array $validated, bool $isAutosave = false): void
     {
-        $product->update([
-            // Allow type to be updated so switching simple <-> variant is possible
-            'type' => $validated['type'] ?? $product->type,
-            'category_id' => $validated['category_id'],
-            'brand_id' => $validated['brand_id'] ?? null,
-            'title' => $validated['title'],
-            'base_prep_time' => $validated['base_prep_time'] ?? 0,
-            'short_description' => $validated['short_description'],
-            'description' => $validated['description'],
-            'indicator' => $validated['indicator'] ?? null,
-            'image_fit' => $validated['image_fit'] ?? $product->image_fit,
-            'hsn_code' => $validated['hsn_code'] ?? null,
-            'minimum_order_quantity' => $validated['minimum_order_quantity'] ?? 1,
-            'quantity_step_size' => $validated['quantity_step_size'] ?? 1,
-            'total_allowed_quantity' => $validated['total_allowed_quantity'] ?? null,
-            'is_returnable' => (string)($validated['is_returnable'] ?? 0),
-            'returnable_days' => $validated['returnable_days'] ?? null,
-            'is_cancelable' => (string)($validated['is_cancelable'] ?? 0),
-            'cancelable_till' => $validated['cancelable_till'] ?? null,
-            'is_attachment_required' => (string)($validated['is_attachment_required'] ?? 0),
-            'featured' => (string)($validated['featured'] ?? 0),
-            'requires_otp' => (string)($validated['requires_otp'] ?? 0),
-            'video_type' => $validated['video_type'],
-            'warranty_period' => $validated['warranty_period'] ?? null,
-            'guarantee_period' => $validated['guarantee_period'] ?? null,
-            'made_in' => $validated['made_in'] ?? null,
-            'tags' => json_encode($validated['tags'] ?? []),
-            'custom_fields' => $validated['custom_fields'] ?? null,
-            'is_inclusive_tax' => (string)($validated['is_inclusive_tax'] ?? 0),
-        ]);
-        $category = Category::findOrFail($validated['category_id']);
-        if ($category->requires_approval) {
+        $updateData = [
+            'is_autosave' => $isAutosave,
+        ];
+
+        if (array_key_exists('type', $validated) && !empty($validated['type'])) $updateData['type'] = $validated['type'];
+        if (array_key_exists('category_id', $validated) && !empty($validated['category_id'])) $updateData['category_id'] = $validated['category_id'];
+        if (array_key_exists('brand_id', $validated)) $updateData['brand_id'] = $validated['brand_id'];
+        if (array_key_exists('title', $validated) && !empty($validated['title'])) $updateData['title'] = $validated['title'];
+        if (array_key_exists('base_prep_time', $validated)) $updateData['base_prep_time'] = $validated['base_prep_time'] ?? 0;
+        if (array_key_exists('short_description', $validated) && !empty($validated['short_description'])) $updateData['short_description'] = $validated['short_description'];
+        if (array_key_exists('description', $validated)) $updateData['description'] = $validated['description'];
+        if (array_key_exists('indicator', $validated)) $updateData['indicator'] = $validated['indicator'];
+        if (array_key_exists('image_fit', $validated)) $updateData['image_fit'] = $validated['image_fit'];
+        if (array_key_exists('hsn_code', $validated)) $updateData['hsn_code'] = $validated['hsn_code'];
+        if (array_key_exists('minimum_order_quantity', $validated)) $updateData['minimum_order_quantity'] = $validated['minimum_order_quantity'];
+        if (array_key_exists('quantity_step_size', $validated)) $updateData['quantity_step_size'] = $validated['quantity_step_size'];
+        if (array_key_exists('total_allowed_quantity', $validated)) $updateData['total_allowed_quantity'] = $validated['total_allowed_quantity'];
+        if (array_key_exists('is_returnable', $validated)) $updateData['is_returnable'] = (string)($validated['is_returnable'] ?? 0);
+        if (array_key_exists('returnable_days', $validated)) $updateData['returnable_days'] = $validated['returnable_days'];
+        if (array_key_exists('is_cancelable', $validated)) $updateData['is_cancelable'] = (string)($validated['is_cancelable'] ?? 0);
+        if (array_key_exists('cancelable_till', $validated)) $updateData['cancelable_till'] = $validated['cancelable_till'];
+        if (array_key_exists('is_attachment_required', $validated)) $updateData['is_attachment_required'] = (string)($validated['is_attachment_required'] ?? 0);
+        if (array_key_exists('featured', $validated)) $updateData['featured'] = (string)($validated['featured'] ?? 0);
+        if (array_key_exists('requires_otp', $validated)) $updateData['requires_otp'] = (string)($validated['requires_otp'] ?? 0);
+        if (array_key_exists('video_type', $validated)) $updateData['video_type'] = $validated['video_type'];
+        if (array_key_exists('warranty_period', $validated)) $updateData['warranty_period'] = $validated['warranty_period'];
+        if (array_key_exists('guarantee_period', $validated)) $updateData['guarantee_period'] = $validated['guarantee_period'];
+        if (array_key_exists('made_in', $validated)) $updateData['made_in'] = $validated['made_in'];
+        if (array_key_exists('tags', $validated)) $updateData['tags'] = json_encode($validated['tags'] ?? []);
+        if (array_key_exists('custom_fields', $validated)) $updateData['custom_fields'] = $validated['custom_fields'];
+        if (array_key_exists('is_inclusive_tax', $validated)) $updateData['is_inclusive_tax'] = (string)($validated['is_inclusive_tax'] ?? 0);
+
+        $product->update($updateData);
+
+        if ($isAutosave) {
             $product->setStatusAttribute(ProductStatusEnum::DRAFT());
             $product->setVerificationStatus(ProductVarificationStatusEnum::PENDING());
         } else {
-            $product->setStatusAttribute(ProductStatusEnum::ACTIVE());
-            $product->setVerificationStatus(ProductVarificationStatusEnum::APPROVED());
+            $categoryId = $product->category_id;
+            $category = Category::find($categoryId);
+            if ($category && $category->requires_approval) {
+                $product->setStatusAttribute(ProductStatusEnum::DRAFT());
+                $product->setVerificationStatus(ProductVarificationStatusEnum::PENDING());
+            } else {
+                $product->setStatusAttribute(ProductStatusEnum::ACTIVE());
+                $product->setVerificationStatus(ProductVarificationStatusEnum::APPROVED());
+            }
         }
         $product->save();
         event(new ProductStatusAfterUpdate($product));
-
     }
 
     /**

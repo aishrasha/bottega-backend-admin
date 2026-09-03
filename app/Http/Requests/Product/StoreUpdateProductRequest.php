@@ -78,7 +78,71 @@ class StoreUpdateProductRequest extends FormRequest
 
     public function rules(): array
     {
+        $isAutosave = $this->boolean('autosave') || $this->input('autosave') == 1;
+
+        if ($isAutosave) {
+            return [
+                'autosave' => 'nullable',
+                'autoproduct_id' => 'nullable|integer',
+                'title' => 'nullable|string|max:255',
+                'category_id' => 'nullable|exists:categories,id',
+                'short_description' => 'nullable|string|max:255',
+                'main_image' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:2048',
+                'minimum_order_quantity' => 'nullable|integer|min:1',
+                'total_allowed_quantity' => 'nullable|integer|min:0',
+                'brand_id' => 'nullable|exists:brands,id',
+                'tax_groups' => 'nullable|array',
+                'type' => ['nullable', new Enum(ProductTypeEnum::class)],
+                'base_prep_time' => 'nullable|integer|min:0',
+                'description' => 'nullable|string',
+                'indicator' => 'nullable|string',
+                'image_fit' => ['nullable', new Enum(ProductImageFitEnum::class)],
+                'quantity_step_size' => 'nullable|integer|min:1',
+                'is_returnable' => 'nullable|boolean',
+                'returnable_days' => 'nullable|integer|min:0',
+                'is_cancelable' => 'nullable|boolean',
+                'cancelable_till' => 'nullable|in:'. implode(',', [OrderItemStatusEnum::PENDING(), OrderItemStatusEnum::AWAITING_STORE_RESPONSE(), OrderItemStatusEnum::ACCEPTED(), OrderItemStatusEnum::PREPARING()]),
+                'is_attachment_required' => 'nullable|boolean',
+                'featured' => 'nullable|boolean',
+                'requires_otp' => 'nullable|boolean',
+                'video_type' => 'nullable|string',
+                'video_link' => 'nullable|string|url',
+                'warranty_period' => 'nullable|string',
+                'guarantee_period' => 'nullable|string',
+                'made_in' => 'nullable|string',
+                'hsn_code' => 'nullable|string',
+                'additional_images.*' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:2048',
+                'product_video' => 'nullable|file|mimes:mp4,mov,avi|max:20480',
+                'tags' => 'nullable|array',
+                'tags.*' => 'nullable|string',
+                'custom_fields' => 'nullable|array',
+                'custom_fields.*' => 'nullable|string|max:255',
+                'custom_sections' => 'nullable|array',
+                'custom_sections.*.id' => 'nullable|integer|exists:custom_product_sections,id',
+                'custom_sections.*.title' => 'nullable|string|max:255',
+                'custom_sections.*.description' => 'nullable|string',
+                'custom_sections.*.sort_order' => 'nullable|integer|min:0',
+                'custom_sections.*.fields' => 'nullable|array',
+                'custom_sections.*.fields.*.id' => 'nullable|integer|exists:custom_product_fields,id',
+                'custom_sections.*.fields.*.title' => 'nullable|string|max:255',
+                'custom_sections.*.fields.*.description' => 'nullable|string',
+                'custom_sections.*.fields.*.sort_order' => 'nullable|integer|min:0',
+                'custom_sections.*.fields.*.image' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:2048',
+                'is_inclusive_tax' => 'nullable|boolean',
+                'pricing' => 'nullable',
+                'variants_json' => 'nullable',
+                'custom_sections_json' => 'nullable|json',
+                'weight' => 'nullable|min:0',
+                'height' => 'nullable|min:0',
+                'length' => 'nullable|min:0',
+                'breadth' => 'nullable|min:0',
+                'barcode' => 'nullable|string',
+            ];
+        }
+
         return [
+            'autosave' => 'nullable',
+            'autoproduct_id' => 'nullable|integer',
             // MANDATORY FIELDS:
             'title' => 'required|string|max:255',
             'category_id' => 'required|exists:categories,id',
@@ -183,6 +247,9 @@ class StoreUpdateProductRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function ($validator) {
+            if ($this->boolean('autosave') || $this->input('autosave') == 1) {
+                return;
+            }
             $this->validateQuantityLogic($validator);
 
             $pricingArr = $this->validatePricingJsonStructure($validator);
@@ -370,6 +437,7 @@ class StoreUpdateProductRequest extends FormRequest
             $validator->errors()->add('variants_json', $variant['title'] . ' ' . __('labels.variant_barcode_required'));
             return true;
         }
+        /*
         if (empty($variant['weight'])) {
             $validator->errors()->add('variants_json', $variant['title'] . ' Variant weight is required.');
             return true;
@@ -386,6 +454,7 @@ class StoreUpdateProductRequest extends FormRequest
             $validator->errors()->add('variants_json', $variant['title'] . ' Variant breadth is required.');
             return true;
         }
+        */
 
         if (!in_array($variant['id'], $variantIds)) {
             $validator->errors()->add(
@@ -489,19 +558,18 @@ class StoreUpdateProductRequest extends FormRequest
                 'message' => __('labels.special_price_numeric_non_negative'),
             ],
             'cost' => [
-                'condition' => !isset($row['cost']) || !is_numeric($row['cost']),
+                'condition' => isset($row['cost']) && $row['cost'] !== '' && (!is_numeric($row['cost']) || $row['cost'] < 0),
                 'message' => __('labels.cost_required_numeric'),
             ],
             'stock' => [
-                'condition' => !isset($row['stock']) || !is_numeric($row['stock']) || intval($row['stock']) < 0,
+                'condition' => isset($row['stock']) && $row['stock'] !== '' && (!is_numeric($row['stock']) || intval($row['stock']) < 0),
                 'message' => __('labels.stock_required_non_negative'),
             ],
             'sku' => [
-                'condition' => !isset($row['sku']) || !$row['sku'],
+                'condition' => false, // SKU is optional
                 'message' => __('labels.sku_required'),
             ],
         ];
-
 
         foreach ($fieldValidations as $field => $validation) {
             if ($validation['condition']) {
