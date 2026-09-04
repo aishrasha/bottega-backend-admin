@@ -1577,6 +1577,7 @@ return [
         'french' => 'French',
         'german' => 'German',
         'chinese' => 'Chinese',
+        'italian' => 'Italian',
     ],
     'once_delivery_boy_verified_cant_be_changed' => 'Once delivery boy verified cannot be changed',
     'cash_remaining' => 'Cash Remaining',

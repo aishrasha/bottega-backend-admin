@@ -862,8 +862,8 @@ class ProductService
         if (array_key_exists('indicator', $validated)) $updateData['indicator'] = $validated['indicator'];
         if (array_key_exists('image_fit', $validated)) $updateData['image_fit'] = $validated['image_fit'];
         if (array_key_exists('hsn_code', $validated)) $updateData['hsn_code'] = $validated['hsn_code'];
-        if (array_key_exists('minimum_order_quantity', $validated)) $updateData['minimum_order_quantity'] = $validated['minimum_order_quantity'];
-        if (array_key_exists('quantity_step_size', $validated)) $updateData['quantity_step_size'] = $validated['quantity_step_size'];
+        if (array_key_exists('minimum_order_quantity', $validated)) $updateData['minimum_order_quantity'] = !empty($validated['minimum_order_quantity']) ? (int)$validated['minimum_order_quantity'] : 1;
+        if (array_key_exists('quantity_step_size', $validated)) $updateData['quantity_step_size'] = !empty($validated['quantity_step_size']) ? (int)$validated['quantity_step_size'] : 1;
         if (array_key_exists('total_allowed_quantity', $validated)) $updateData['total_allowed_quantity'] = $validated['total_allowed_quantity'];
         if (array_key_exists('is_returnable', $validated)) $updateData['is_returnable'] = (string)($validated['is_returnable'] ?? 0);
         if (array_key_exists('returnable_days', $validated)) $updateData['returnable_days'] = $validated['returnable_days'];

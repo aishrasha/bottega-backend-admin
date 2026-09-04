@@ -295,6 +295,59 @@
             }
         }
 
+        function calculateAndDrawRoute(storePos, waypoints) {
+            if (!waypoints || waypoints.length === 0) return;
+
+            // Use Google Maps DirectionsService if available
+            if (typeof google !== 'undefined' && google.maps && google.maps.DirectionsService) {
+                const directionsService = new google.maps.DirectionsService();
+                
+                const origin = new google.maps.LatLng(storePos.lat, storePos.lng);
+                const destination = new google.maps.LatLng(
+                    waypoints[waypoints.length - 1].lat, 
+                    waypoints[waypoints.length - 1].lng
+                );
+                
+                const waypts = waypoints.slice(0, waypoints.length - 1).map(w => ({
+                    location: new google.maps.LatLng(w.lat, w.lng),
+                    stopover: true
+                }));
+
+                directionsService.route({
+                    origin: origin,
+                    destination: destination,
+                    waypoints: waypts,
+                    travelMode: google.maps.TravelMode.DRIVING,
+                    optimizeWaypoints: false
+                }, function(response, status) {
+                    if (status === google.maps.DirectionsStatus.OK && response.routes && response.routes.length > 0) {
+                        const route = response.routes[0];
+                        const path = [];
+                        let totalDistMeters = 0;
+                        let totalDurSeconds = 0;
+
+                        route.legs.forEach(leg => {
+                            totalDistMeters += leg.distance.value;
+                            totalDurSeconds += leg.duration.value;
+                            leg.steps.forEach(step => {
+                                step.path.forEach(p => path.push({ lat: p.lat(), lng: p.lng() }));
+                            });
+                        });
+
+                        const distKm = (totalDistMeters / 1000).toFixed(2);
+                        const durMins = Math.round(totalDurSeconds / 60);
+
+                        drawRoutePolyline(path, distKm, durMins, waypoints.length);
+                    } else {
+                        console.warn("Google DirectionsService status:", status, "- Falling back to OSRM.");
+                        fetchOSRMRoute(storePos, waypoints);
+                    }
+                });
+            } else {
+                fetchOSRMRoute(storePos, waypoints);
+            }
+        }
+
         function fetchOSRMRoute(storePos, waypoints) {
             const coordPairs = [`${storePos.lng},${storePos.lat}`, ...waypoints.map(w => `${w.lng},${w.lat}`)].join(';');
             const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordPairs}?overview=full&geometries=geojson`;
@@ -306,9 +359,6 @@
                         const routeData = data.routes[0];
                         const coords = routeData.geometry.coordinates;
                         const roadPath = coords.map(c => ({ lat: c[1], lng: c[0] }));
-
-                        // Seamlessly connect final segment directly into destination pins
-                        waypoints.forEach(w => roadPath.push(w.pos));
 
                         const distKm = (routeData.distance / 1000).toFixed(2);
                         const durMins = Math.round(routeData.duration / 60);
@@ -352,14 +402,8 @@
                 activeMarkers.push(storeMarker);
 
                 storeMarker.addListener("click", () => {
-                    infoWindow.setContent(`
-                        <div class="p-2" style="max-width: 250px;">
-                            <h6 class="fw-bold text-primary mb-1">🔵 Store: ${storeInfo.name}</h6>
-                            <p class="small mb-1">${storeInfo.address || ''}</p>
-                            <p class="small mb-0"><strong>Hours:</strong> ${storeInfo.store_timing || '08:00 - 19:00'}</p>
-                        </div>
-                    `);
-                    infoWindow.open(map, storeMarker);
+                    map.setZoom(15);
+                    map.panTo(storePos);
                 });
             }
 
@@ -418,29 +462,22 @@
                     });
                     activeMarkers.push(custMarker);
 
-                    const custAddr = (order.shipping_address_1 || order.billing_address_1 || '') + ' ' + (order.shipping_city || order.billing_city || '');
-
                     custMarker.addListener("click", () => {
-                        infoWindow.setContent(`
-                            <div class="p-2" style="max-width: 280px;">
-                                <h6 class="fw-bold mb-1">🔴 Stop ${index + 1}: Order #${order.id}</h6>
-                                <p class="small mb-1"><strong>Customer:</strong> ${order.shipping_name || order.billing_name || 'Customer'}</p>
-                                <p class="small mb-1"><strong>Address:</strong> ${custAddr}</p>
-                                <p class="small mb-2"><strong>Status:</strong> <span class="badge ${isDelivered ? 'bg-success' : 'bg-warning'}">${formatStatus(order.status)}</span></p>
-                                <div class="d-flex gap-1">
-                                    <button class="btn btn-xs btn-info text-white btn-change-status" data-order-id="${order.id}" data-status="out_for_delivery">Out for Delivery</button>
-                                    <button class="btn btn-xs btn-success btn-change-status" data-order-id="${order.id}" data-status="delivered">Mark Delivered</button>
-                                </div>
-                            </div>
-                        `);
-                        infoWindow.open(map, custMarker);
+                        map.setZoom(15);
+                        map.panTo(custPos);
+                        const card = document.getElementById(`order-card-${order.id}`);
+                        if (card) {
+                            document.querySelectorAll(".order-card").forEach(c => c.classList.remove("bg-light-lt", "border-primary"));
+                            card.classList.add("bg-light-lt", "border-primary");
+                            card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                        }
                     });
                 }
             });
 
             // 4. Driving Routes
             if (storePos && waypoints.length > 0) {
-                fetchOSRMRoute(storePos, waypoints);
+                calculateAndDrawRoute(storePos, waypoints);
 
                 map.fitBounds(bounds, { top: 50, right: 50, bottom: 50, left: 50 });
                 const listener = google.maps.event.addListener(map, "idle", function () {
@@ -482,8 +519,6 @@
                 gestureHandling: "greedy"
             });
 
-            infoWindow = new google.maps.InfoWindow();
-
             filterAndDisplayMapRoutes('ALL');
         };
 
@@ -524,15 +559,6 @@
                 if (!isNaN(lat) && lat !== 0 && !isNaN(lng) && lng !== 0) {
                     map.setZoom(15);
                     map.panTo({ lat: lat, lng: lng });
-
-                    const marker = activeMarkers.find(m => {
-                        const pos = m.getPosition();
-                        return Math.abs(pos.lat() - lat) < 0.0001 && Math.abs(pos.lng() - lng) < 0.0001;
-                    });
-
-                    if (marker) {
-                        google.maps.event.trigger(marker, 'click');
-                    }
                 } else {
                     alert(`Order #${orderId} does not have valid GPS coordinates.`);
                 }

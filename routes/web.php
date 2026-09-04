@@ -152,7 +152,7 @@ Route::get('currency', [CountryController::class, 'getCurrency']);
 
 // Language Switcher
 Route::get('language/{locale}', function ($locale) {
-    if (in_array($locale, ['en', 'es', 'fr', 'de', 'zh'])) {
+    if (in_array($locale, ['en', 'es', 'fr', 'de', 'zh', 'it'])) {
         session()->put('locale', $locale);
     }
     return redirect()->back();
