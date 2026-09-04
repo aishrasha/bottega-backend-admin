@@ -306,5 +306,13 @@ return [
     'select_shipping_cost_type' => '选择运费类型',
     'store_category'         => '店铺分类',
     'select_category'        => '选择分类',
+    'languages' => [
+        'english' => '英语',
+        'spanish' => '西班牙语',
+        'french' => '法语',
+        'german' => '德语',
+        'chinese' => '中文',
+        'italian' => '意大利语',
+    ],
 ];
 

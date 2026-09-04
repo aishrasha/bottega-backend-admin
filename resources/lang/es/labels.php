@@ -1826,5 +1826,13 @@ return [
     'select_shipping_cost_type' => 'Seleccionar tipo de costo de envío',
     'store_category'         => 'Categoría de la tienda',
     'select_category'        => 'Seleccionar categoría',
+    'languages' => [
+        'english' => 'Inglés',
+        'spanish' => 'Español',
+        'french' => 'Francés',
+        'german' => 'Alemán',
+        'chinese' => 'Chino',
+        'italian' => 'Italiano',
+    ],
 ];
 

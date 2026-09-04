@@ -306,5 +306,13 @@ return [
     'select_shipping_cost_type' => 'Versandkostenart auswählen',
     'store_category'         => 'Geschäftskategorie',
     'select_category'        => 'Kategorie auswählen',
+    'languages' => [
+        'english' => 'Englisch',
+        'spanish' => 'Spanisch',
+        'french' => 'Französisch',
+        'german' => 'Deutsch',
+        'chinese' => 'Chinesisch',
+        'italian' => 'Italienisch',
+    ],
 ];
 

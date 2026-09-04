@@ -101,6 +101,9 @@
                             <a href="{{ route('set.language', 'zh') }}"
                                class="dropdown-item {{ app()->getLocale() == 'zh' ? 'active' : '' }}">
                                 {{ __('labels.languages.chinese') }}</a>
+                            <a href="{{ route('set.language', 'it') }}"
+                               class="dropdown-item {{ app()->getLocale() == 'it' ? 'active' : '' }}">
+                                {{ __('labels.languages.italian') }}</a>
                         </div>
                     </div>
 

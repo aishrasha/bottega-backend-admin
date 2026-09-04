@@ -1948,4 +1948,12 @@ return array (
   'free_delivery' => 'Consegna Gratuita',
   'select_shipping_cost_type' => 'Seleziona Tipo Costo Spedizione',
   'store_category' => 'Categoria Negozio',
+  'languages' => [
+    'english' => 'Inglese',
+    'spanish' => 'Spagnolo',
+    'french' => 'Francese',
+    'german' => 'Tedesco',
+    'chinese' => 'Cinese',
+    'italian' => 'Italiano',
+  ],
 );

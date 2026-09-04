@@ -45,6 +45,7 @@ class StoreUpdateProductRequest extends FormRequest
 
         $fieldsToSanitize = [
             'base_prep_time',
+            'minimum_order_quantity',
             'quantity_step_size',
             'returnable_days',
             'cancelable_till',
@@ -148,10 +149,11 @@ class StoreUpdateProductRequest extends FormRequest
             'category_id' => 'required|exists:categories,id',
             'short_description' => 'required|string|max:255',
             'main_image' => 'required|file|mimes:jpg,jpeg,png,webp|max:2048',
-            'minimum_order_quantity' => 'required|integer|min:1',
-            'total_allowed_quantity' => 'required|integer|min:0',
 
             // ALL OTHER FIELDS ARE NULLABLE:
+            'minimum_order_quantity' => 'nullable|integer|min:1',
+            'quantity_step_size' => 'nullable|integer|min:1',
+            'total_allowed_quantity' => 'nullable|integer|min:0',
             'brand_id' => 'nullable|exists:brands,id',
             'tax_groups' => 'nullable|array',
             'type' => ['nullable', new Enum(ProductTypeEnum::class)],
@@ -159,7 +161,6 @@ class StoreUpdateProductRequest extends FormRequest
             'description' => 'nullable|string',
             'indicator' => 'nullable|string',
             'image_fit' => ['nullable', new Enum(ProductImageFitEnum::class)],
-            'quantity_step_size' => 'nullable|integer|min:1',
             'is_returnable' => 'nullable|boolean',
             'returnable_days' => 'nullable|integer|min:0',
             'is_cancelable' => 'nullable|boolean',

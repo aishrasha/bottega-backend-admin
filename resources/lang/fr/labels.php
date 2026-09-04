@@ -306,5 +306,13 @@ return [
     'select_shipping_cost_type' => 'Sélectionner le type de frais de livraison',
     'store_category'         => 'Catégorie de magasin',
     'select_category'        => 'Sélectionner une catégorie',
+    'languages' => [
+        'english' => 'Anglais',
+        'spanish' => 'Espagnol',
+        'french' => 'Français',
+        'german' => 'Allemand',
+        'chinese' => 'Chinois',
+        'italian' => 'Italien',
+    ],
 ];
 
