@@ -465,6 +465,7 @@ class OrderService
             'is_rush_order' => (bool)$data['rush_delivery'] ?? false,
             'estimated_delivery_time' => $paymentSummary['estimated_delivery_time'] ?? null,
             'delivery_time_slot_id' => $data['delivery_time_slot_id'] ?? null,
+            'delivery_time_slot' => $data['delivery_time_slot'] ?? null,
             'delivery_zone_id' => $data['zone_id'] ?? null,
             'delivery_boy_id' => null, // Will be assigned later
             'wallet_balance' => $paymentSummary['wallet_amount_used'] ?? 0,
@@ -945,11 +946,11 @@ class OrderService
         }
 
         if ($userType === 'seller') {
-            // Seller-specific validations
-            if ($newStatus === OrderItemStatusEnum::PREPARING() && $currentStatus !== OrderItemStatusEnum::ACCEPTED()) {
+            // Seller-specific validations for active orders
+            if (in_array($currentStatus, [OrderItemStatusEnum::CANCELLED(), OrderItemStatusEnum::FAILED(), OrderItemStatusEnum::REJECTED()])) {
                 return [
                     'success' => false,
-                    'message' => __('labels.order_must_be_accepted_first')
+                    'message' => __('labels.cannot_update_status_because_status_is_already', ['status' => $currentStatus])
                 ];
             }
         } elseif ($userType === 'delivery_boy') {
@@ -987,9 +988,11 @@ class OrderService
     {
         return match ($userType) {
             'seller' => match ($status) {
-                'accept' => OrderItemStatusEnum::ACCEPTED(),
-                'reject' => OrderItemStatusEnum::REJECTED(),
+                'accept', 'accepted' => OrderItemStatusEnum::ACCEPTED(),
+                'reject', 'rejected' => OrderItemStatusEnum::REJECTED(),
                 'preparing' => OrderItemStatusEnum::PREPARING(),
+                'out_for_delivery', 'collected' => OrderItemStatusEnum::COLLECTED(),
+                'delivered' => OrderItemStatusEnum::DELIVERED(),
                 default => null,
             },
             'delivery_boy' => match ($status) {
@@ -1034,7 +1037,7 @@ class OrderService
             ]);
 
             // Create seller settlement credit on item delivered
-            if ($userType === 'delivery_boy' && $newStatus === OrderItemStatusEnum::DELIVERED()) {
+            if (($userType === 'delivery_boy' || $userType === 'seller') && $newStatus === OrderItemStatusEnum::DELIVERED()) {
                 try {
                     // avoid duplicate credits for the same item
                     $exists = SellerStatement::where('order_item_id', $orderItem->id)
@@ -1111,7 +1114,18 @@ class OrderService
     private
     function handleSellerFlow(OrderItem $orderItem, string $newStatus, string $oldStatus, ?int $userId, array $orderItemsStatuses): array
     {
-        if (in_array($orderItem->order->status, [
+        if ($newStatus === OrderItemStatusEnum::PREPARING()) {
+            $orderItem->order->update(['status' => OrderStatusEnum::PREPARING()]);
+        } elseif ($newStatus === OrderItemStatusEnum::COLLECTED()) {
+            $orderItem->order->update(['status' => OrderStatusEnum::OUT_FOR_DELIVERY()]);
+        } elseif ($newStatus === OrderItemStatusEnum::DELIVERED()) {
+            $orderData = ['status' => OrderStatusEnum::DELIVERED()];
+            if ($orderItem->order->payment_method === PaymentTypeEnum::COD()) {
+                $orderData['payment_status'] = PaymentStatusEnum::COMPLETED();
+            }
+            $orderItem->order->update($orderData);
+            event(new OrderDelivered($orderItem->order));
+        } elseif (in_array($orderItem->order->status, [
             OrderStatusEnum::AWAITING_STORE_RESPONSE(),
             OrderStatusEnum::PARTIALLY_ACCEPTED(),
             OrderStatusEnum::PENDING()
@@ -1168,23 +1182,29 @@ class OrderService
         }
 
         $assignmentStatus = $orderStatus === OrderStatusEnum::OUT_FOR_DELIVERY()
-            ? DeliveryBoyAssignmentStatusEnum::IN_PROGRESS()
-            : DeliveryBoyAssignmentStatusEnum::COMPLETED();
+            ? 'out_for_delivery'
+            : 'delivered';
+
+        $updateData = ['status' => $assignmentStatus];
+        if ($assignmentStatus === 'out_for_delivery') {
+            $updateData['out_for_delivery_at'] = now();
+        } else {
+            $updateData['delivered_at'] = now();
+        }
+
+        DeliveryAssignment::where('order_id', $orderItem->order_id)
+            ->where('delivery_boy_id', $userId)
+            ->update($updateData);
 
         if ($orderStatus === OrderStatusEnum::DELIVERED()) {
             if ($orderItem->order->payment_method === PaymentTypeEnum::COD()) {
                 $orderData['payment_status'] = PaymentStatusEnum::COMPLETED();
             }
 
-            $orderItem->order->update($orderData);
-
             event(new OrderDelivered($orderItem->order));
-            $this->handleCashCollection($orderItem, $userId);
         }
 
-        DeliveryBoyAssignment::where('order_id', $orderItem->order_id)
-            ->where('delivery_boy_id', $userId)
-            ->update(['status' => $assignmentStatus]);
+        $orderItem->order->update($orderData);
     }
 
     private
@@ -1215,10 +1235,10 @@ class OrderService
 
 
     /**
-     * Update the status of an order item
+     * Update order status by seller
      *
      * @param int $orderItemId The ID of the order item to update
-     * @param string $status The new status to set ('accept', 'reject', 'preparing')
+     * @param string $status The new status to set ('accept', 'reject', 'preparing', 'out_for_delivery', 'delivered')
      * @param int $sellerId The ID of the seller making the update
      * @return array Result containing success status, message, and order data
      */
@@ -1227,7 +1247,8 @@ class OrderService
     {
         try {
             // Validate status parameter
-            if (!in_array($status, ['accept', 'reject', 'preparing'])) {
+            $validSellerStatuses = ['accept', 'accepted', 'reject', 'rejected', 'preparing', 'out_for_delivery', 'collected', 'delivered'];
+            if (!in_array($status, $validSellerStatuses)) {
                 return [
                     'success' => false,
                     'message' => __('labels.invalid_status'),
@@ -1259,7 +1280,7 @@ class OrderService
                     'data' => []
                 ];
             }
-            if (in_array($currentStatus, [OrderItemStatusEnum::FAILED(), OrderItemStatusEnum::CANCELLED(), OrderItemStatusEnum::COLLECTED(), OrderItemStatusEnum::DELIVERED()])) {
+            if (in_array($currentStatus, [OrderItemStatusEnum::FAILED(), OrderItemStatusEnum::CANCELLED(), OrderItemStatusEnum::DELIVERED()])) {
                 return [
                     'success' => false,
                     'message' => __('labels.cannot_update_status_because_status_is_already', ['status' => $currentStatus]),

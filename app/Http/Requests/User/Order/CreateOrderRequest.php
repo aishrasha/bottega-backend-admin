@@ -35,6 +35,8 @@ class CreateOrderRequest extends FormRequest
             'rush_delivery' => ['boolean', 'nullable'],
             'use_wallet' => ['boolean', 'nullable'],
             'order_note' => ['nullable', 'string', 'max:500'],
+            'delivery_time_slot_id' => ['nullable', 'string', 'max:255'],
+            'delivery_time_slot' => ['nullable', 'string', 'max:255'],
             'redirect_url' => ['nullable'],
 
             // Attachments structure: attchment[productId][] or attachments[productId][]

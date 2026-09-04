@@ -1824,4 +1824,7 @@ return [
     'minimum_order_amount' => 'Monto mínimo de pedido',
     'enter_minimum_amount' => 'Ingrese el monto mínimo',
     'select_shipping_cost_type' => 'Seleccionar tipo de costo de envío',
+    'store_category'         => 'Categoría de la tienda',
+    'select_category'        => 'Seleccionar categoría',
 ];
+

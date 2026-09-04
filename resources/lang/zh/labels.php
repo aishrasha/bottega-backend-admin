@@ -304,4 +304,7 @@ return [
     'minimum_order_amount' => '最低起送金额',
     'enter_minimum_amount' => '输入最低金额',
     'select_shipping_cost_type' => '选择运费类型',
+    'store_category'         => '店铺分类',
+    'select_category'        => '选择分类',
 ];
+

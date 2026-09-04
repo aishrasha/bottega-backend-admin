@@ -26,6 +26,7 @@ class VerifyStoreRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'category_id' => ['nullable', 'exists:categories,id'],
             'verification_status' => ['required', new Enum(StoreVerificationStatusEnum::class)],
             'visibility_status' => ['required', new Enum(StoreVisibilityStatusEnum::class)]
         ];

@@ -409,4 +409,115 @@ class OrderController extends Controller
             abort(403, __('messages.unauthorized_action'));
         }
     }
+
+    /**
+     * Display current day orders delivery routes map grouped by time slots.
+     */
+    public function deliveryRoutes(Request $request): View
+    {
+        $user = auth()->user();
+        $seller = $user?->seller();
+
+        if (!$seller) {
+            abort(404, __('labels.seller_not_found'));
+        }
+
+        $selectedDate = Carbon::today()->format('Y-m-d');
+        $startOfDay = Carbon::today()->startOfDay();
+        $endOfDay = Carbon::today()->endOfDay();
+
+        // Fetch orders for current day for this seller's stores
+        $orders = Order::whereHas('sellerOrders', function ($q) use ($seller) {
+                $q->where('seller_id', $seller->id);
+            })
+            ->whereBetween('created_at', [$startOfDay, $endOfDay])
+            ->whereNotIn('status', ['cancelled', 'failed', 'rejected_by_seller'])
+            ->with(['sellerOrders.store', 'sellerOrders.seller.stores', 'items.store', 'deliveryTimeSlot'])
+            ->latest()
+            ->get();
+
+        // Get seller's store time slots
+        $store = $seller->stores->first();
+        $storeTimeSlots = [];
+        if ($store && !empty($store->available_days)) {
+            $avail = is_string($store->available_days) ? json_decode($store->available_days, true) : $store->available_days;
+            if (is_array($avail)) {
+                foreach ($avail as $item) {
+                    if (is_array($item)) {
+                        $slots = $item['slots'] ?? [];
+                        if (empty($slots) && !empty($item['open']) && !empty($item['close'])) {
+                            $slots = [['open' => $item['open'], 'close' => $item['close']]];
+                        }
+                        foreach ($slots as $s) {
+                            $o = $s['open'] ?? ($s['start'] ?? '');
+                            $c = $s['close'] ?? ($s['end'] ?? '');
+                            if ($o && $c) {
+                                $storeTimeSlots[] = "$o - $c";
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if ($store && !empty($store->time_slots)) {
+            $slots = is_string($store->time_slots) ? json_decode($store->time_slots, true) : $store->time_slots;
+            if (is_array($slots)) {
+                foreach ($slots as $s) {
+                    if (is_array($s)) {
+                        $slotStr = trim(($s['start'] ?? ($s['open'] ?? '')) . ' - ' . ($s['end'] ?? ($s['close'] ?? '')));
+                        if ($slotStr !== '-') {
+                            $storeTimeSlots[] = $slotStr;
+                        }
+                    } elseif (is_string($s) && trim($s) !== '') {
+                        $storeTimeSlots[] = trim($s);
+                    }
+                }
+            }
+        }
+
+        $storeTimeSlots = array_values(array_filter(array_unique($storeTimeSlots)));
+        $timeSlots = $storeTimeSlots;
+
+        // Extract time slots present on orders or assign store slot
+        foreach ($orders as $ord) {
+            $slotText = null;
+            if (!empty($ord->delivery_time_slot)) {
+                $slotText = $ord->delivery_time_slot;
+            } elseif ($ord->deliveryTimeSlot) {
+                $start = $ord->deliveryTimeSlot->start_time ? Carbon::parse($ord->deliveryTimeSlot->start_time)->format('g:i A') : '';
+                $end = $ord->deliveryTimeSlot->end_time ? Carbon::parse($ord->deliveryTimeSlot->end_time)->format('g:i A') : '';
+                if ($start && $end) {
+                    $slotText = "$start - $end";
+                }
+            }
+            if (!$slotText && !empty($ord->estimated_delivery_time) && !is_numeric($ord->estimated_delivery_time)) {
+                $slotText = $ord->estimated_delivery_time;
+            }
+            if (!$slotText && !empty($ord->delivery_time_slot_id) && !is_numeric($ord->delivery_time_slot_id)) {
+                $slotText = $ord->delivery_time_slot_id;
+            }
+
+            // If order has no explicit slot, assign first available store slot if store has slots configured
+            if (!$slotText && !empty($storeTimeSlots)) {
+                $slotText = $storeTimeSlots[0];
+            }
+
+            $ord->formatted_time_slot = $slotText ?: 'Standard Delivery';
+
+            if ($slotText && !in_array($slotText, $timeSlots)) {
+                $timeSlots[] = $slotText;
+            }
+        }
+        $timeSlots = array_values(array_filter(array_unique($timeSlots)));
+
+        $webSetting = \App\Models\Setting::where('variable', 'web')->first();
+        $authSetting = \App\Models\Setting::where('variable', 'authentication')->first();
+        $googleApiKey = ($webSetting && is_array($webSetting->value) ? ($webSetting->value['googleMapKey'] ?? null) : null)
+            ?: (($authSetting && is_array($authSetting->value) ? ($authSetting->value['googleApiKey'] ?? null) : null)
+            ?: config('services.google.map_api_key', env('GOOGLE_MAPS_API_KEY', '')));
+
+        return view($this->panelView('orders.delivery_routes'), compact('orders', 'selectedDate', 'timeSlots', 'googleApiKey', 'store'));
+    }
 }
+

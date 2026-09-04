@@ -290,4 +290,175 @@ class SellerOrderApiController extends Controller
             ]
         );
     }
+
+    /**
+     * Get seller orders delivery routes grouped by time slots.
+     */
+    public function deliveryRoutes(Request $request): JsonResponse
+    {
+        $user = auth()->user();
+        $seller = $user?->seller();
+        if (!$seller) {
+            return ApiResponseType::sendJsonResponse(false, __('labels.seller_not_found'), null, 404);
+        }
+
+        $dateInput = $request->input('date');
+        $selectedDate = $dateInput ? Carbon::parse($dateInput)->format('Y-m-d') : Carbon::today()->format('Y-m-d');
+        $startOfDay = Carbon::parse($selectedDate)->startOfDay();
+        $endOfDay = Carbon::parse($selectedDate)->endOfDay();
+
+        $orders = Order::whereHas('sellerOrders', function ($q) use ($seller) {
+                $q->where('seller_id', $seller->id);
+            })
+            ->whereBetween('created_at', [$startOfDay, $endOfDay])
+            ->whereNotIn('status', ['cancelled', 'failed', 'rejected_by_seller'])
+            ->with(['sellerOrders.store', 'items.store', 'items.product', 'items.variant', 'deliveryTimeSlot'])
+            ->latest()
+            ->get();
+
+        $store = $seller->stores->first();
+        $storeTimeSlots = [];
+        if ($store && !empty($store->available_days)) {
+            $avail = is_string($store->available_days) ? json_decode($store->available_days, true) : $store->available_days;
+            if (is_array($avail)) {
+                foreach ($avail as $item) {
+                    if (is_array($item)) {
+                        $slots = $item['slots'] ?? [];
+                        if (empty($slots) && !empty($item['open']) && !empty($item['close'])) {
+                            $slots = [['open' => $item['open'], 'close' => $item['close']]];
+                        }
+                        foreach ($slots as $s) {
+                            $o = $s['open'] ?? ($s['start'] ?? '');
+                            $c = $s['close'] ?? ($s['end'] ?? '');
+                            if ($o && $c) {
+                                $storeTimeSlots[] = "$o - $c";
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if ($store && !empty($store->time_slots)) {
+            $slots = is_string($store->time_slots) ? json_decode($store->time_slots, true) : $store->time_slots;
+            if (is_array($slots)) {
+                foreach ($slots as $s) {
+                    if (is_array($s)) {
+                        $slotStr = trim(($s['start'] ?? ($s['open'] ?? '')) . ' - ' . ($s['end'] ?? ($s['close'] ?? '')));
+                        if ($slotStr !== '-') {
+                            $storeTimeSlots[] = $slotStr;
+                        }
+                    } elseif (is_string($s) && trim($s) !== '') {
+                        $storeTimeSlots[] = trim($s);
+                    }
+                }
+            }
+        }
+
+        $storeTimeSlots = array_values(array_filter(array_unique($storeTimeSlots)));
+        $timeSlots = $storeTimeSlots;
+
+        $groupedOrders = [];
+
+        foreach ($orders as $ord) {
+            $slotText = null;
+            if (!empty($ord->delivery_time_slot)) {
+                $slotText = $ord->delivery_time_slot;
+            } elseif ($ord->deliveryTimeSlot) {
+                $start = $ord->deliveryTimeSlot->start_time ? Carbon::parse($ord->deliveryTimeSlot->start_time)->format('g:i A') : '';
+                $end = $ord->deliveryTimeSlot->end_time ? Carbon::parse($ord->deliveryTimeSlot->end_time)->format('g:i A') : '';
+                if ($start && $end) {
+                    $slotText = "$start - $end";
+                }
+            }
+            if (!$slotText && !empty($ord->estimated_delivery_time) && !is_numeric($ord->estimated_delivery_time)) {
+                $slotText = $ord->estimated_delivery_time;
+            }
+            if (!$slotText && !empty($ord->delivery_time_slot_id) && !is_numeric($ord->delivery_time_slot_id)) {
+                $slotText = $ord->delivery_time_slot_id;
+            }
+
+            if (!$slotText && !empty($storeTimeSlots)) {
+                $slotText = $storeTimeSlots[0];
+            }
+
+            $formattedSlot = $slotText ?: 'Standard Delivery';
+
+            if (!in_array($formattedSlot, $timeSlots)) {
+                $timeSlots[] = $formattedSlot;
+            }
+
+            $orderItems = [];
+            foreach ($ord->items as $item) {
+                $orderItems[] = [
+                    'id' => $item->id,
+                    'product_id' => $item->product_id,
+                    'product_title' => $item->product?->title,
+                    'variant_title' => $item->variant?->title,
+                    'quantity' => (int)$item->quantity,
+                    'price' => (float)$item->price,
+                    'subtotal' => (float)$item->subtotal,
+                    'status' => $item->status,
+                ];
+            }
+
+            $groupedOrders[$formattedSlot][] = [
+                'id' => $ord->id,
+                'order_id' => $ord->order_id,
+                'uuid' => $ord->uuid,
+                'buyer_name' => $ord->shipping_name,
+                'buyer_phone' => $ord->shipping_phone,
+                'shipping_address' => [
+                    'address' => $ord->shipping_address_1 ?: $ord->billing_address_1,
+                    'city' => $ord->shipping_city ?: $ord->billing_city,
+                    'state' => $ord->shipping_state ?: $ord->billing_state,
+                    'country' => $ord->shipping_country ?: $ord->billing_country,
+                    'pincode' => $ord->shipping_zip ?: $ord->billing_zip,
+                    'latitude' => (float)($ord->shipping_latitude ?: ($ord->billing_latitude ?: 0)),
+                    'longitude' => (float)($ord->shipping_longitude ?: ($ord->billing_longitude ?: 0)),
+                ],
+                'store_address' => [
+                    'id' => $store?->id,
+                    'name' => $store?->name,
+                    'address' => $store?->address,
+                    'city' => $store?->city,
+                    'state' => $store?->state,
+                    'pincode' => $store?->pincode,
+                    'latitude' => (float)($store?->latitude ?? 0),
+                    'longitude' => (float)($store?->longitude ?? 0),
+                ],
+                'payment_method' => $ord->payment_method,
+                'payment_status' => $ord->payment_status,
+                'status' => $ord->status,
+                'is_rush_order' => (bool)$ord->is_rush_order,
+                'time_slot' => $formattedSlot,
+                'total_payable' => (float)$ord->payable_amount,
+                'created_at' => $ord->created_at,
+                'items' => $orderItems,
+            ];
+        }
+
+        $timeSlots = array_values(array_filter(array_unique($timeSlots)));
+
+        $webSetting = \App\Models\Setting::where('variable', 'web')->first();
+        $authSetting = \App\Models\Setting::where('variable', 'authentication')->first();
+        $googleApiKey = ($webSetting && is_array($webSetting->value) ? ($webSetting->value['googleMapKey'] ?? null) : null)
+            ?: (($authSetting && is_array($authSetting->value) ? ($authSetting->value['googleApiKey'] ?? null) : null)
+            ?: config('services.google.map_api_key', env('GOOGLE_MAPS_API_KEY', '')));
+
+        return ApiResponseType::sendJsonResponse(true, 'Delivery routes retrieved successfully', [
+            'date' => $selectedDate,
+            'time_slots' => $timeSlots,
+            'google_api_key' => $googleApiKey,
+            'store' => $store ? [
+                'id' => $store->id,
+                'name' => $store->name,
+                'address' => $store->address,
+                'latitude' => (float)($store->latitude ?? 0),
+                'longitude' => (float)($store->longitude ?? 0),
+            ] : null,
+            'routes' => $groupedOrders,
+        ]);
+    }
 }
+
