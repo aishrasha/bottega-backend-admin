@@ -107,8 +107,10 @@ Route::middleware(['auth:sanctum',
     // Orders (seller-managed)
     Route::prefix('orders')->name('orders.')->group(function () {
         Route::get('/', [SellerOrderApiController::class, 'index'])->name('index');
+        Route::get('/delivery-routes', [SellerOrderApiController::class, 'deliveryRoutes'])->name('delivery_routes');
         Route::get('/enums', [SellerOrderApiController::class, 'enums'])->name('enums');
         Route::get('/{id}', [SellerOrderApiController::class, 'show'])->name('show');
+        Route::post('/update-status', [SellerOrderApiController::class, 'updateStatusBody'])->name('update_status_body');
         Route::post('/{id}/{status}', [SellerOrderApiController::class, 'updateStatus'])->name('update_status');
     });
 

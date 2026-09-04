@@ -44,6 +44,16 @@
                                         <td class="border-0">{{ $store->name }}</td>
                                     </tr>
                                     <tr>
+                                        <td class="fw-bold border-0">{{ __('labels.store_category') }}</td>
+                                        <td class="border-0">
+                                            @if($store->category)
+                                                <span class="badge bg-purple-lt p-2">{{ $store->category->title }}</span>
+                                            @else
+                                                <span class="text-muted">N/A</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                    <tr>
                                         <td class="fw-bold border-0">{{ __('labels.visibility_status') }}</td>
                                         <td class="border-0">
                                             <span
@@ -476,7 +486,20 @@
                                 <form method="post" action="{{route('admin.sellers.store.verify', $store->id)}}"
                                       class="form-submit">
                                     <div class="row">
-                                        <div class="col-sm-6">
+                                        <div class="col-sm-4">
+                                            <div class="mb-3">
+                                                <label class="form-label">{{ __('labels.store_category') }}</label>
+                                                <select class="form-select" name="category_id">
+                                                    <option value="">{{ __('labels.select_category') }}</option>
+                                                    @foreach($categories as $category)
+                                                        <option value="{{ $category->id }}" {{ (string)$category->id === (string)($store->category_id ?? '') ? 'selected' : '' }}>
+                                                            {{ $category->title }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-4">
                                             <div class="mb-3">
                                                 <label
                                                     class="form-label required">{{ __('labels.verification_status') }}</label>
@@ -489,7 +512,7 @@
                                                 </select>
                                             </div>
                                         </div>
-                                        <div class="col-sm-6">
+                                        <div class="col-sm-4">
                                             <div class="mb-3">
                                                 <label
                                                     class="form-label required">{{ __('labels.visibility_status') }}</label>

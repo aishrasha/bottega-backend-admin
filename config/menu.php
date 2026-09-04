@@ -439,10 +439,22 @@ return [
         ],
         'orders' => [
             'icon' => 'ti-package',
-            'route' => 'seller.orders.index',
             'title' => 'labels.seller_orders',
             'active' => 'orders',
-            'permission' => 'order.view'
+            'route' => [
+                'orders' => [
+                    'sub_active' => 'orders',
+                    'sub_route' => 'seller.orders.index',
+                    'sub_title' => 'labels.seller_orders',
+                    'permission' => 'order.view'
+                ],
+                'delivery_routes' => [
+                    'sub_active' => 'delivery_routes',
+                    'sub_route' => 'seller.orders.delivery_routes',
+                    'sub_title' => 'Delivery Routes Map',
+                    'permission' => 'order.view'
+                ],
+            ],
         ],
         'return_orders' => [
             'icon' => 'ti-truck-return',

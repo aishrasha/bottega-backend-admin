@@ -31,6 +31,7 @@ class Order extends Model
         'is_rush_order',
         'estimated_delivery_time',
         'delivery_time_slot_id',
+        'delivery_time_slot',
         'delivery_boy_id',
         'delivery_zone_id',
         'wallet_balance',

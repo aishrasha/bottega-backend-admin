@@ -304,4 +304,7 @@ return [
     'minimum_order_amount' => 'Montant minimum de commande',
     'enter_minimum_amount' => 'Entrez le montant minimum',
     'select_shipping_cost_type' => 'Sélectionner le type de frais de livraison',
+    'store_category'         => 'Catégorie de magasin',
+    'select_category'        => 'Sélectionner une catégorie',
 ];
+

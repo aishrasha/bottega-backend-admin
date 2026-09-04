@@ -368,7 +368,8 @@ class StoreController extends Controller
         $verificationStatus = StoreVerificationStatusEnum::values();
         $visibilityStatus = StoreVisibilityStatusEnum::values();
         $verifyPermission = $this->verifyPermission;
-        return view($this->panelView('stores.view'), compact('store', 'verificationStatus', 'visibilityStatus', 'verifyPermission'));
+        $categories = Category::where('status', 'active')->orderBy('title')->get();
+        return view($this->panelView('stores.view'), compact('store', 'verificationStatus', 'visibilityStatus', 'verifyPermission', 'categories'));
     }
 
     public function update(UpdateStoreRequest $request, $id): JsonResponse

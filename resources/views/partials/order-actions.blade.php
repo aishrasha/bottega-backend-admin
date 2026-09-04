@@ -40,24 +40,177 @@
     @endif
 </div>
 @if($editPermission)
-
-    @if(empty($status) || $status === OrderItemStatusEnum::AWAITING_STORE_RESPONSE())
-        <div class="d-flex me-2 mt-2">
-            <button class="btn btn-success me-2" data-bs-toggle="modal" data-bs-target="#acceptModel" data-id="{{$id}}">
+    <div class="d-flex flex-wrap gap-1 me-2 mt-2">
+        @if(empty($status) || $status === OrderItemStatusEnum::AWAITING_STORE_RESPONSE() || $status === OrderItemStatusEnum::PENDING())
+            <button class="btn btn-sm btn-success me-1" data-bs-toggle="modal" data-bs-target="#acceptModel" data-id="{{$id}}">
                 Accept
             </button>
-            <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#rejectModel"
-                    data-id="{{$id}}">
+            <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#rejectModel" data-id="{{$id}}">
                 Reject
             </button>
-        </div>
-    @endif
-    @if(!empty($status) && $status == OrderItemStatusEnum::ACCEPTED())
-        <div class="d-flex me-2 mt-2">
-            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#preparingModel" data-id="{{$id}}">
-                Mark
-                as Preparing
+        @elseif($status === OrderItemStatusEnum::ACCEPTED())
+            <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#preparingModel" data-id="{{$id}}">
+                Mark as Preparing
             </button>
-        </div>
-    @endif
+        @elseif($status === OrderItemStatusEnum::PREPARING())
+            <button class="btn btn-sm btn-info text-white btn-direct-status" data-id="{{$id}}" data-status="out_for_delivery">
+                Out for Delivery
+            </button>
+        @elseif(in_array($status, [OrderItemStatusEnum::COLLECTED(), 'collected', 'out_for_delivery']))
+            <button class="btn btn-sm btn-success btn-direct-status" data-id="{{$id}}" data-status="delivered">
+                Mark Delivered
+            </button>
+        @endif
+    </div>
 @endif
+
+<script>
+    (function() {
+        if (window.jQuery) {
+            $(document).off('click', '.btn-direct-status').on('click', '.btn-direct-status', function(e) {
+                e.preventDefault();
+                const btn = $(this);
+                const id = btn.data('id');
+                const status = btn.data('status');
+
+                console.group(`[OrderActions] Status Change Triggered: OrderItem ID #${id} -> ${status}`);
+                console.log('Button:', btn);
+                console.log('Target Status:', status);
+
+                const csrfToken = '{{ csrf_token() }}';
+                console.log('CSRF Token Found:', csrfToken ? 'YES' : 'NO (MISSING)');
+
+                let title = 'Change Order Status?';
+                let text = 'Are you sure you want to update this order status?';
+                let confirmText = 'Yes, Update';
+                let confirmColor = '#0054a6';
+                let icon = 'question';
+
+                if (status === 'out_for_delivery') {
+                    title = 'Mark Out for Delivery?';
+                    text = 'Are you sure you want to mark this order as Out for Delivery?';
+                    confirmText = 'Yes, Out for Delivery';
+                    confirmColor = '#02a8b5';
+                    icon = 'info';
+                } else if (status === 'delivered') {
+                    title = 'Mark Order Delivered?';
+                    text = 'Are you sure you want to mark this order as Delivered?';
+                    confirmText = 'Yes, Mark Delivered';
+                    confirmColor = '#2fb344';
+                    icon = 'success';
+                }
+
+                const executeStatusChange = () => {
+                    console.log('[OrderActions] Executing status change request...');
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            title: 'Updating Status...',
+                            text: 'Please wait while order status is being updated.',
+                            allowOutsideClick: false,
+                            allowEscapeKey: false,
+                            didOpen: () => {
+                                Swal.showLoading();
+                            }
+                        });
+                    }
+
+                    const fetchUrl = `/seller/orders/${id}/${status}`;
+                    console.log(`[OrderActions] Sending POST request to: ${fetchUrl}`);
+
+                    $.ajax({
+                        url: fetchUrl,
+                        type: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': csrfToken,
+                            'Accept': 'application/json'
+                        },
+                        success: function(data) {
+                            console.log('[OrderActions] AJAX Success response:', data);
+                            if (data.success === false || data.status === false) {
+                                const errorMsg = data.message || 'Could not update order status.';
+                                console.error('[OrderActions] Update failed:', errorMsg);
+                                if (typeof Swal !== 'undefined') {
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'Update Failed',
+                                        text: errorMsg
+                                    });
+                                } else {
+                                    alert('Update Failed: ' + errorMsg);
+                                }
+                                console.groupEnd();
+                                return;
+                            }
+
+                            const readable = status.replace(/_/g, ' ').toUpperCase();
+                            console.log(`[OrderActions] Update successful! New Status: ${readable}`);
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Status Updated!',
+                                    text: data.message || `Order status successfully updated to ${readable}`,
+                                    timer: 1600,
+                                    showConfirmButton: false
+                                });
+                            }
+
+                            setTimeout(function() {
+                                console.log('[OrderActions] Reloading DataTables...');
+                                if ($.fn.DataTable && $('#orders-table').length) {
+                                    $('#orders-table').DataTable().ajax.reload(null, false);
+                                } else {
+                                    location.reload();
+                                }
+                                console.groupEnd();
+                            }, 1600);
+                        },
+                        error: function(xhr, statusText, err) {
+                            console.error('[OrderActions] AJAX Error:', xhr, statusText, err);
+                            let errorMsg = 'An unexpected error occurred while updating status.';
+                            if (xhr.responseJSON && xhr.responseJSON.message) {
+                                errorMsg = xhr.responseJSON.message;
+                            }
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Error (' + xhr.status + ')',
+                                    text: errorMsg
+                                });
+                            } else {
+                                alert('Error (' + xhr.status + '): ' + errorMsg);
+                            }
+                            console.groupEnd();
+                        }
+                    });
+                };
+
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        title: title,
+                        text: text,
+                        icon: icon,
+                        showCancelButton: true,
+                        confirmButtonColor: confirmColor,
+                        cancelButtonColor: '#6e7881',
+                        confirmButtonText: confirmText,
+                        cancelButtonText: 'Cancel'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            console.log('[OrderActions] User confirmed action.');
+                            executeStatusChange();
+                        } else {
+                            console.log('[OrderActions] User cancelled action.');
+                            console.groupEnd();
+                        }
+                    });
+                } else {
+                    if (confirm(text)) {
+                        executeStatusChange();
+                    } else {
+                        console.groupEnd();
+                    }
+                }
+            });
+        }
+    })();
+</script>

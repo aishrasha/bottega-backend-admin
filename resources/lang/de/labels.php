@@ -304,4 +304,7 @@ return [
     'minimum_order_amount' => 'Mindestbestellwert',
     'enter_minimum_amount' => 'Mindestbestellwert eingeben',
     'select_shipping_cost_type' => 'Versandkostenart auswählen',
+    'store_category'         => 'Geschäftskategorie',
+    'select_category'        => 'Kategorie auswählen',
 ];
+

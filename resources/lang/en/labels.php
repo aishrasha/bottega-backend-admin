@@ -2160,4 +2160,7 @@ return [
     'order_prep_time'        => 'Minimum Order Preparation Time (minutes)',
     'free_delivery'          => 'Free delivery',
     'select_shipping_cost_type' => 'Select Shipping Cost Type',
+    'store_category'         => 'Store Category',
+    'select_category'        => 'Select Category',
 ];
+
