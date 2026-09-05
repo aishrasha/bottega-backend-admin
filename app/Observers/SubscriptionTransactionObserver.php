@@ -26,14 +26,13 @@ class SubscriptionTransactionObserver
                     'type'    => NotificationTypeEnum::PAYMENT(),
                     'user_id' => $sellerUserId,
                     'sent_to' => 'seller',
-                    'title'   => 'Subscription purchase initiated',
-                    'message' => sprintf(
-                        'Your purchase for plan "%s" (%s %s) is %s.',
-                        $txn->plan?->name ?? 'N/A',
-                        (string) $txn->amount,
-                        $txn->payment_gateway ?? 'gateway',
-                        (string) $txn->status
-                    ),
+                    'title'   => __('labels.subscription_purchase_initiated'),
+                    'message' => __('labels.subscription_purchase_initiated_seller_msg', [
+                        'plan' => $txn->plan?->name ?? 'N/A',
+                        'amount' => (string) $txn->amount,
+                        'gateway' => $txn->payment_gateway ?? 'gateway',
+                        'status' => (string) $txn->status,
+                    ]),
                     'metadata' => [
                         'subscription_transaction_id' => $txn->id,
                         'seller_subscription_id' => $txn->seller_subscription_id,
@@ -50,13 +49,12 @@ class SubscriptionTransactionObserver
             app(NotificationService::class)->createNotification([
                 'type'    => NotificationTypeEnum::PAYMENT(),
                 'sent_to' => 'admin',
-                'title'   => 'Seller subscription purchase initiated',
-                'message' => sprintf(
-                    'Seller #%d started purchase for plan "%s". Status: %s.',
-                    $txn->seller_id,
-                    $txn->plan?->name ?? 'N/A',
-                    (string) $txn->status
-                ),
+                'title'   => __('labels.seller_subscription_purchase_initiated'),
+                'message' => __('labels.seller_subscription_purchase_initiated_admin_msg', [
+                    'seller_id' => $txn->seller_id,
+                    'plan' => $txn->plan?->name ?? 'N/A',
+                    'status' => (string) $txn->status,
+                ]),
                 'metadata' => [
                     'subscription_transaction_id' => $txn->id,
                     'seller_id' => $txn->seller_id,
@@ -85,11 +83,11 @@ class SubscriptionTransactionObserver
 
             $newStatus = (string) $txn->status;
 
-            $title = 'Subscription payment update';
+            $titleKey = 'labels.subscription_payment_update';
             if ($newStatus === (string) SubscriptionTransactionStatusEnum::COMPLETED()) {
-                $title = 'Subscription payment completed';
+                $titleKey = 'labels.subscription_payment_completed';
             } elseif ($newStatus === (string) SubscriptionTransactionStatusEnum::FAILED()) {
-                $title = 'Subscription payment failed';
+                $titleKey = 'labels.subscription_payment_failed';
             }
 
             $sellerUserId = $txn->seller?->user?->id;
@@ -100,13 +98,12 @@ class SubscriptionTransactionObserver
                     'type'    => NotificationTypeEnum::PAYMENT(),
                     'user_id' => $sellerUserId,
                     'sent_to' => 'seller',
-                    'title'   => $title,
-                    'message' => sprintf(
-                        'Your payment for plan "%s" is now %s. Amount: %s.',
-                        $txn->plan?->name ?? 'N/A',
-                        $newStatus,
-                        (string) $txn->amount
-                    ),
+                    'title'   => __($titleKey),
+                    'message' => __('labels.subscription_payment_updated_seller_msg', [
+                        'plan' => $txn->plan?->name ?? 'N/A',
+                        'status' => $newStatus,
+                        'amount' => (string) $txn->amount,
+                    ]),
                     'metadata' => [
                         'subscription_transaction_id' => $txn->id,
                         'seller_subscription_id' => $txn->seller_subscription_id,
@@ -123,13 +120,12 @@ class SubscriptionTransactionObserver
             app(NotificationService::class)->createNotification([
                 'type'    => NotificationTypeEnum::PAYMENT(),
                 'sent_to' => 'admin',
-                'title'   => $title,
-                'message' => sprintf(
-                    'Seller #%d payment for plan "%s" is now %s.',
-                    $txn->seller_id,
-                    $txn->plan?->name ?? 'N/A',
-                    $newStatus
-                ),
+                'title'   => __($titleKey),
+                'message' => __('labels.seller_subscription_payment_updated_admin_msg', [
+                    'seller_id' => $txn->seller_id,
+                    'plan' => $txn->plan?->name ?? 'N/A',
+                    'status' => $newStatus,
+                ]),
                 'metadata' => [
                     'subscription_transaction_id' => $txn->id,
                     'seller_id' => $txn->seller_id,
