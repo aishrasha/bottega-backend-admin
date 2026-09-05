@@ -923,7 +923,7 @@ class StripeController extends Controller
         */
             $refreshUrl = $request->input(
                 'refresh_url',
-                config('app.url') . '/seller/stores'
+                route('stripe.connect.return', ['store_id' => $store->id])
             );
 
             /*
@@ -934,7 +934,7 @@ class StripeController extends Controller
         */
             $returnUrl = $request->input(
                 'return_url',
-                config('app.url') . '/seller/stores'
+                route('stripe.connect.return', ['store_id' => $store->id])
             );
 
             /*
@@ -1041,7 +1041,7 @@ class StripeController extends Controller
             if (empty($stripeAccountId)) {
                 return ApiResponseType::sendJsonResponse(
                     success: false,
-                    message: 'Stripe Connect account not set up for this store.',
+                    message: 'You have not connected to Express, please try again later.',
                     data: null
                 );
             }
@@ -1059,7 +1059,7 @@ class StripeController extends Controller
         } catch (Exception $e) {
             return ApiResponseType::sendJsonResponse(
                 success: false,
-                message: $e->getMessage(),
+                message: 'You have not connected to Express, please try again later.',
                 data: null
             );
         }
@@ -1109,36 +1109,71 @@ class StripeController extends Controller
     /**
      * Handle return redirect after Stripe onboarding
      */
-    public function handleConnectReturn(Request $request): JsonResponse
+    public function handleConnectReturn(Request $request)
     {
         $storeId = $request->input('store_id');
         $store = Store::find($storeId);
+        $loginLinkUrl = null;
 
         if ($store && !empty($store->stripe_number)) {
             try {
                 Stripe::setApiKey($this->secretKey);
                 $account = Account::retrieve($store->stripe_number);
 
-                $metadata = $store->metadata ?? [];
-                $metadata['stripe_payouts_enabled'] = $account->payouts_enabled ?? false;
+                $detailsSubmitted = $account->details_submitted ?? false;
+                $payoutsEnabled = $account->payouts_enabled ?? false;
+
+                $metadata = is_array($store->metadata) ? $store->metadata : (json_decode($store->metadata ?? '{}', true) ?: []);
+                $metadata['stripe_payouts_enabled'] = $payoutsEnabled;
                 $metadata['stripe_charges_enabled'] = $account->charges_enabled ?? false;
-                $metadata['stripe_details_submitted'] = $account->details_submitted ?? false;
+                $metadata['stripe_details_submitted'] = $detailsSubmitted;
                 $store->metadata = $metadata;
                 $store->save();
+
+                if ($detailsSubmitted || $payoutsEnabled) {
+                    try {
+                        $loginLink = Account::createLoginLink($store->stripe_number);
+                        $loginLinkUrl = $loginLink->url;
+                    } catch (\Exception $e) {
+                        Log::error('Error creating login link on return: ' . $e->getMessage());
+                    }
+                }
             } catch (\Exception $e) {
                 Log::error('Error retrieving Stripe account on return: ' . $e->getMessage());
             }
         }
 
-        return ApiResponseType::sendJsonResponse(
-            success: true,
-            message: 'Stripe Connect Express onboarding completed successfully!',
-            data: [
-                'store_id' => $storeId,
-                'stripe_number' => $store->stripe_number ?? null,
-                'payouts_enabled' => $store->metadata['stripe_payouts_enabled'] ?? false,
-            ]
-        );
+        if ($request->wantsJson() || $request->is('api/*')) {
+            if ($loginLinkUrl) {
+                return ApiResponseType::sendJsonResponse(
+                    success: true,
+                    message: 'Stripe Connect Express onboarding completed successfully!',
+                    data: [
+                        'store_id' => $storeId,
+                        'stripe_number' => $store->stripe_number ?? null,
+                        'payouts_enabled' => $store->metadata['stripe_payouts_enabled'] ?? false,
+                        'dashboard_url' => $loginLinkUrl,
+                    ]
+                );
+            }
+
+            return ApiResponseType::sendJsonResponse(
+                success: false,
+                message: 'You have not connected to Express, please try again later.',
+                data: null
+            );
+        }
+
+        if (!empty($loginLinkUrl)) {
+            return view('payments.stripe-connect-success', [
+                'dashboard_url' => $loginLinkUrl,
+                'store' => $store,
+            ]);
+        }
+
+        return view('payments.stripe-connect-failed', [
+            'message' => 'You have not connected to Express, please try again later.',
+        ]);
     }
 
     /**
@@ -1329,13 +1364,13 @@ class StripeController extends Controller
             $accountLink = AccountLink::create([
                 'account' => $store->stripe_number,
                 'refresh_url' => route('seller.stores.stripe.onboarding', $store->id),
-                'return_url' => route('seller.stores.configuration', $store->id),
+                'return_url' => route('stripe.connect.return', ['store_id' => $store->id]),
                 'type' => 'account_onboarding',
             ]);
 
             return redirect()->away($accountLink->url);
         } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'Stripe Connect Error: ' . $e->getMessage());
+            return redirect()->back()->with('error', 'You have not connected to Express, please try again later.');
         }
     }
 
@@ -1354,7 +1389,7 @@ class StripeController extends Controller
             }
 
             if (empty($store->stripe_number)) {
-                return redirect()->back()->with('error', 'Stripe Connect account not created yet.');
+                return redirect()->back()->with('error', 'You have not connected to Express, please try again later.');
             }
 
             Stripe::setApiKey($this->secretKey);
@@ -1362,7 +1397,7 @@ class StripeController extends Controller
 
             return redirect()->away($loginLink->url);
         } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'Stripe Connect Error: ' . $e->getMessage());
+            return redirect()->back()->with('error', 'You have not connected to Express, please try again later.');
         }
     }
 }

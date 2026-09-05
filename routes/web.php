@@ -32,6 +32,8 @@ Route::prefix('subscription-payment')->name('subscription-payment.')->group(func
     Route::get('status/{transaction}', [SubscriptionPlanController::class, 'paymentStatus'])->name('status');
 });
 
+Route::get('stripe/connect/return', [StripeController::class, 'handleConnectReturn'])->name('stripe.connect.return');
+
 Route::get('/', function () {
     // Check Demo Mode from system settings
     try {
