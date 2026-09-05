@@ -212,20 +212,32 @@ class SellerOrderApiController extends Controller
     private function transformOrderItem(SellerOrderItem $sellerOrderItem): array
     {
         $variantTitle = (!empty($sellerOrderItem->product->type) && $sellerOrderItem->product->type === ProductTypeEnum::SIMPLE()) ? '' : ($sellerOrderItem->variant->title ?? '');
-        $storeName = $sellerOrderItem->orderItem->store ? $sellerOrderItem->orderItem->store->name : 'N/A';
+        $store = $sellerOrderItem->orderItem->store;
+        $storeName = $store ? $store->name : 'N/A';
+        $order = $sellerOrderItem->sellerOrder->order;
+
+        $lat = $order->shipping_latitude ? (float)$order->shipping_latitude : null;
+        $lng = $order->shipping_longitude ? (float)$order->shipping_longitude : null;
+
+        $storeLat = $store?->latitude ? (float)$store->latitude : null;
+        $storeLng = $store?->longitude ? (float)$store->longitude : null;
 
         return [
             'order_item_id' => $sellerOrderItem->order_item_id,
             'seller_order_id' => $sellerOrderItem->seller_order_id,
             'created_at' => $sellerOrderItem->created_at,
+            'latitude' => $lat,
+            'longitude' => $lng,
             'order' => [
                 'id' => $sellerOrderItem->sellerOrder->order_id,
                 'image' => !empty($sellerOrderItem->variant->image) ? $sellerOrderItem->variant->image : $sellerOrderItem->product?->main_image,
-                'uuid' => $sellerOrderItem->sellerOrder->order->uuid ?? null,
-                'buyer_name' => $sellerOrderItem->sellerOrder->order->shipping_name ?? null,
-                'payment_method' => $sellerOrderItem->sellerOrder->order->payment_method ?? null,
-                'is_rush_order' => (bool)($sellerOrderItem->sellerOrder->order->is_rush_order ?? false),
-                'status' => $sellerOrderItem->sellerOrder->order->status ?? null,
+                'uuid' => $order->uuid ?? null,
+                'buyer_name' => $order->shipping_name ?? null,
+                'payment_method' => $order->payment_method ?? null,
+                'is_rush_order' => (bool)($order->is_rush_order ?? false),
+                'status' => $order->status ?? null,
+                'latitude' => $lat,
+                'longitude' => $lng,
             ],
             'product' => [
                 'id' => $sellerOrderItem->product?->id,
@@ -234,6 +246,8 @@ class SellerOrderApiController extends Controller
             ],
             'store' => [
                 'name' => $storeName,
+                'latitude' => $storeLat,
+                'longitude' => $storeLng,
             ],
             'sku' => $sellerOrderItem->orderItem->sku,
             'quantity' => (int)$sellerOrderItem->orderItem->quantity,

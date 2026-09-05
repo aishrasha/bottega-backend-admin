@@ -407,7 +407,7 @@ class StoreStoreRequest extends FormRequest
             'timing.*.slots.*.close' => 'nullable|string',
             // 'time_slots' => 'required|array|min:1',
             'store_logo' => 'required|image|mimes:jpeg,png,jpg,webp|max:1024',
-            'category_id'         => 'required|integer',
+            'category_id'         => 'nullable|integer',
             'description'          => 'nullable|string|max:150',
             'short_description'          => 'nullable|string|max:150',
             'store_banner' => 'sometimes|image|mimes:jpeg,png,jpg,webp|max:1024',

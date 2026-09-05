@@ -909,6 +909,22 @@ class OrderService
                 ->orderBy('created_at', 'desc')
                 ->paginate($perPage);
 
+            if (!empty($filters['latitude']) && !empty($filters['longitude'])) {
+                $latitude = (float)$filters['latitude'];
+                $longitude = (float)$filters['longitude'];
+                $zoneInfo = DeliveryZoneService::getZonesAtPoint($latitude, $longitude);
+
+                foreach ($orders as $order) {
+                    foreach ($order->items as $item) {
+                        if ($item->product) {
+                            $item->product->user_latitude = $latitude;
+                            $item->product->user_longitude = $longitude;
+                            $item->product->zone_info = $zoneInfo;
+                        }
+                    }
+                }
+            }
+
             return [
                 'success' => true,
                 'message' => __('messages.orders_retrieved_successfully'),
