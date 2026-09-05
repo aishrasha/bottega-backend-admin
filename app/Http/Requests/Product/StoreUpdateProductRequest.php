@@ -563,7 +563,7 @@ class StoreUpdateProductRequest extends FormRequest
                 'message' => __('labels.cost_required_numeric'),
             ],
             'stock' => [
-                'condition' => isset($row['stock']) && $row['stock'] !== '' && (!is_numeric($row['stock']) || intval($row['stock']) < 0),
+                'condition' => !isset($row['stock']) || $row['stock'] === '' || !is_numeric($row['stock']) || intval($row['stock']) < 0,
                 'message' => __('labels.stock_required_non_negative'),
             ],
             'sku' => [
