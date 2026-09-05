@@ -105,25 +105,35 @@ class StoreSellerRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'first_name.required_without' => __('validation.required', ['attribute' => 'First Name']),
-            'last_name.required_without' => __('validation.required', ['attribute' => 'Last Name']),
-            'name.required' => __('validation.required', ['attribute' => 'Store Name']),
-            'email.required_without' => __('validation.required', ['attribute' => 'Email']),
-            'mobile.required_without' => __('validation.required', ['attribute' => 'Mobile']),
-            'password.required_without' => __('validation.required', ['attribute' => 'Password']),
-            // 'business_license.required' => __('validation.required', ['attribute' => 'Business License']),
-            // 'articles_of_incorporation.required' => __('validation.required', ['attribute' => 'Articles of Incorporation']),
-            'national_identity_card.required' => __('validation.required', ['attribute' => 'National Identity Card']),
-            'authorized_signature.required' => __('validation.required', ['attribute' => 'Authorized Signature']),
-            'tax_number.required' => 'vat_number is required',
-            'country.exists' => 'Please add correct country name',
+            'first_name.required_without' => __('validation.required', ['attribute' => __('validation.attributes.first_name')]),
+            'last_name.required_without' => __('validation.required', ['attribute' => __('validation.attributes.last_name')]),
+            'name.required' => __('validation.required', ['attribute' => __('validation.attributes.name')]),
+            'email.required_without' => __('validation.required', ['attribute' => __('validation.attributes.email')]),
+            'mobile.required_without' => __('validation.required', ['attribute' => __('validation.attributes.mobile')]),
+            'password.required_without' => __('validation.required', ['attribute' => __('validation.attributes.password')]),
+            'national_identity_card.required' => __('validation.required', ['attribute' => __('validation.attributes.national_identity_card')]),
+            'authorized_signature.required' => __('validation.required', ['attribute' => __('validation.attributes.authorized_signature')]),
+            'tax_number.required' => __('validation.required', ['attribute' => __('validation.attributes.tax_number')]),
+            'country.exists' => __('validation.exists', ['attribute' => __('validation.attributes.country')]),
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'tax_number' => 'vat_number',
+            'first_name' => __('validation.attributes.first_name'),
+            'last_name' => __('validation.attributes.last_name'),
+            'email' => __('validation.attributes.email'),
+            'mobile' => __('validation.attributes.mobile'),
+            'password' => __('validation.attributes.password'),
+            'name' => __('validation.attributes.name'),
+            'tax_number' => __('validation.attributes.tax_number'),
+            'vat_number' => __('validation.attributes.vat_number'),
+            'iban_number' => __('validation.attributes.iban_number'),
+            'stripe_number' => __('validation.attributes.stripe_number'),
+            'national_identity_card' => __('validation.attributes.national_identity_card'),
+            'authorized_signature' => __('validation.attributes.authorized_signature'),
+            'country' => __('validation.attributes.country'),
         ];
     }
 }

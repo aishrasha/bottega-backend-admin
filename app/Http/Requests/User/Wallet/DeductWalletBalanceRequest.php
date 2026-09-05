@@ -36,12 +36,15 @@ class DeductWalletBalanceRequest extends FormRequest
      */
     public function messages(): array
     {
+        return [];
+    }
+
+    public function attributes(): array
+    {
         return [
-            'amount.required' => 'The amount field is required.',
-            'amount.numeric' => 'The amount must be a number.',
-            'amount.min' => 'The amount must be at least 0.01.',
-            'order_id.exists' => 'The selected order does not exist.',
-            'store_id.exists' => 'The selected store does not exist.',
+            'amount' => __('validation.attributes.amount'),
+            'order_id' => __('validation.attributes.order_id'),
+            'store_id' => __('validation.attributes.store_id'),
         ];
     }
 }

@@ -45,21 +45,21 @@ class StoreStoreConfigurationRequest extends FormRequest
      */
     public function messages(): array
     {
+        return [];
+    }
+
+    public function attributes(): array
+    {
         return [
-            'store_timing.string' => 'Store timing must be a string',
-            'status.required' => 'Store status is required',
-            'status.string' => 'Store status must be a string',
-            'status.in' => 'Store status must be either online or offline',
-            'max_delivery_distance.required' => 'Maximum delivery distance is required',
-            'max_delivery_distance.numeric' => 'Maximum delivery distance must be a number',
-            'domestic_shipping_charges.required' => 'Domestic shipping charges are required',
-            'domestic_shipping_charges.numeric' => 'Domestic shipping charges must be a number',
-            'international_shipping_charges.required' => 'International shipping charges are required',
-            'international_shipping_charges.numeric' => 'International shipping charges must be a number',
-            'return_replacement_policy.required' => 'Return and replacement policy is required',
-            'refund_policy.required' => 'Refund policy is required',
-            'terms_and_conditions.required' => 'Terms and conditions are required',
-            'delivery_policy.required' => 'Delivery policy is required',
+            'store_timing' => __('validation.attributes.store_timing'),
+            'status' => __('validation.attributes.status'),
+            'max_delivery_distance' => __('validation.attributes.max_delivery_distance'),
+            'domestic_shipping_charges' => __('validation.attributes.domestic_shipping_charges'),
+            'international_shipping_charges' => __('validation.attributes.international_shipping_charges'),
+            'return_replacement_policy' => __('validation.attributes.return_replacement_policy'),
+            'refund_policy' => __('validation.attributes.refund_policy'),
+            'terms_and_conditions' => __('validation.attributes.terms_and_conditions'),
+            'delivery_policy' => __('validation.attributes.delivery_policy'),
         ];
     }
 

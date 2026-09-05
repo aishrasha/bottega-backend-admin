@@ -31,12 +31,7 @@ class CreateItemReturnRequest extends FormRequest
      */
     public function messages(): array
     {
-        return [
-            'required' => 'The :attribute field is required.',
-            'exists' => 'The selected :attribute is invalid.',
-            'string' => 'The :attribute must be a valid string.',
-            'array' => 'The :attribute must be an array.',
-        ];
+        return [];
     }
 
     /**
@@ -45,8 +40,8 @@ class CreateItemReturnRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'reason' => 'Return Reason',
-            'images' => 'Return Images',
+            'reason' => __('validation.attributes.reason'),
+            'images' => __('validation.attributes.images'),
         ];
     }
 }
