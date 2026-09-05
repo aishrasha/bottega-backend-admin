@@ -618,18 +618,18 @@ class ProductService
             'is_inclusive_tax' => (string)($validated['is_inclusive_tax'] ?? 0),
         ]);
 
-        if ($isAutosave) {
+        $requestedStatus = !empty($validated['status']) ? strtolower(trim((string)$validated['status'])) : null;
+        $category = Category::find($categoryId);
+
+        if ($requestedStatus === ProductStatusEnum::DRAFT()) {
+            $product->setStatusAttribute(ProductStatusEnum::DRAFT());
+            $product->setVerificationStatus(ProductVarificationStatusEnum::PENDING());
+        } elseif ($category && $category->requires_approval) {
             $product->setStatusAttribute(ProductStatusEnum::DRAFT());
             $product->setVerificationStatus(ProductVarificationStatusEnum::PENDING());
         } else {
-            $category = Category::find($categoryId);
-            if ($category && $category->requires_approval) {
-                $product->setStatusAttribute(ProductStatusEnum::DRAFT());
-                $product->setVerificationStatus(ProductVarificationStatusEnum::PENDING());
-            } else {
-                $product->setStatusAttribute(ProductStatusEnum::ACTIVE());
-                $product->setVerificationStatus(ProductVarificationStatusEnum::APPROVED());
-            }
+            $product->setStatusAttribute(ProductStatusEnum::ACTIVE());
+            $product->setVerificationStatus(ProductVarificationStatusEnum::APPROVED());
         }
         $product->save();
         event(new ProductStatusAfterUpdate($product));
@@ -882,19 +882,19 @@ class ProductService
 
         $product->update($updateData);
 
-        if ($isAutosave) {
+        $requestedStatus = !empty($validated['status']) ? strtolower(trim((string)$validated['status'])) : null;
+        $categoryId = $product->category_id;
+        $category = Category::find($categoryId);
+
+        if ($requestedStatus === ProductStatusEnum::DRAFT()) {
+            $product->setStatusAttribute(ProductStatusEnum::DRAFT());
+            $product->setVerificationStatus(ProductVarificationStatusEnum::PENDING());
+        } elseif ($category && $category->requires_approval) {
             $product->setStatusAttribute(ProductStatusEnum::DRAFT());
             $product->setVerificationStatus(ProductVarificationStatusEnum::PENDING());
         } else {
-            $categoryId = $product->category_id;
-            $category = Category::find($categoryId);
-            if ($category && $category->requires_approval) {
-                $product->setStatusAttribute(ProductStatusEnum::DRAFT());
-                $product->setVerificationStatus(ProductVarificationStatusEnum::PENDING());
-            } else {
-                $product->setStatusAttribute(ProductStatusEnum::ACTIVE());
-                $product->setVerificationStatus(ProductVarificationStatusEnum::APPROVED());
-            }
+            $product->setStatusAttribute(ProductStatusEnum::ACTIVE());
+            $product->setVerificationStatus(ProductVarificationStatusEnum::APPROVED());
         }
         $product->save();
         event(new ProductStatusAfterUpdate($product));

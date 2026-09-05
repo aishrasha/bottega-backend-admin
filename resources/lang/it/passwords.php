@@ -1,9 +1,9 @@
 <?php
 
 return array (
-  'reset' => 'Your password has been Reimposta.',
-  'sent' => 'We have emailed your password Reimposta link.',
-  'throttled' => 'Please wait before retrying.',
-  'token' => 'This password Reimposta token is invalid.',
-  'user' => 'We can\'t find a Utente with that Email Indirizzo.',
+  'reset' => 'La tua password è stata reimpostata.',
+  'sent' => 'Ti abbiamo inviato via e-mail il link per reimpostare la password.',
+  'throttled' => 'Attendi prima di riprovare.',
+  'token' => 'Questo token di reimpostazione della password non è valido.',
+  'user' => 'Impossibile trovare un utente con questo indirizzo e-mail.',
 );

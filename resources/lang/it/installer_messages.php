@@ -1,17 +1,17 @@
 <?php
 
 return array (
-  'title' => 'Laravel Installer',
-  'next' => 'Next Step',
-  'finish' => 'Install',
+  'title' => 'Installatore Laravel',
+  'next' => 'Passaggio successivo',
+  'finish' => 'Installa',
   'welcome' => 
   array (
-    'title' => 'Welcome To The Installer',
-    'message' => 'Let’s Set Up Your Hyperlocal Marketplace.',
+    'title' => 'Benvenuto nell\'installatore',
+    'message' => 'Configuriamo il tuo mercato iperlocale.',
   ),
   'requirements' => 
   array (
-    'title' => 'Requirements',
+    'title' => 'Requisiti',
   ),
   'permissions' => 
   array (
@@ -19,17 +19,17 @@ return array (
   ),
   'environment' => 
   array (
-    'title' => 'Environment Impostazioni',
+    'title' => 'Impostazioni di ambiente',
     'save' => 'Salva .env',
-    'success' => 'Your .env file Impostazioni have been saved.',
-    'errors' => 'Unable to Salva the .env file, Please Crea it manually.',
+    'success' => 'Le impostazioni del file .env sono state salvate.',
+    'errors' => 'Impossibile salvare il file .env, crealo manualmente.',
   ),
-  'install' => 'Install',
+  'install' => 'Installa',
   'final' => 
   array (
-    'title' => 'Finished',
-    'finished' => 'Application has been con successo installed.',
-    'exit' => 'Click here to exit',
+    'title' => 'Completato',
+    'finished' => 'L\'applicazione è stata installata con successo.',
+    'exit' => 'Clicca qui per uscire',
   ),
-  'checkPermissionAgain' => ' Check Permission Again',
+  'checkPermissionAgain' => 'Controlla di nuovo i permessi',
 );
