@@ -42,12 +42,14 @@ class PrepareWalletRechargeRequest extends FormRequest
      */
     public function messages(): array
     {
+        return [];
+    }
+
+    public function attributes(): array
+    {
         return [
-            'amount.required' => 'The amount field is required.',
-            'amount.numeric' => 'The amount must be a number.',
-            'amount.min' => 'The amount must be at least 0.01.',
-            'payment_method.required' => 'The payment method field is required.',
-            'payment_method.max' => 'The payment method must not exceed 50 characters.',
+            'amount' => __('validation.attributes.amount'),
+            'payment_method' => __('validation.attributes.payment_method'),
         ];
     }
 }
