@@ -1,6 +1,8 @@
 <?php
 
 return array (
+  'language_updated_successfully' => 'Lingua aggiornata con successo',
+  'invalid_language' => 'Lingua non valida',
   'system_settings' => 'Impostazioni di sistema',
   'menu' => 'Menu',
   'general' => 'Generale',

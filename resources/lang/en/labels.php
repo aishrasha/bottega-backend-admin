@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'language_updated_successfully' => 'Language updated successfully',
+    'invalid_language' => 'Invalid language selected',
     // System Settings Labels
     'system_settings' => 'System Settings',
     'menu' => 'Menu',

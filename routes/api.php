@@ -83,6 +83,8 @@ Route::prefix('delivery-zone')->name('delivery_zone.')->group(function () {
         Route::delete('/delete-account', [UserApiController::class, 'deleteAccount'])->name('delete-account');
         // change password
         Route::post('/change-password', [UserApiController::class, 'changePassword'])->name('change-password');
+        // update language
+        Route::post('/update-language', [UserApiController::class, 'updateLanguage'])->name('update-language');
 
         // User profile
         Route::apiResource('/addresses', AddressApiController::class);

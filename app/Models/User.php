@@ -42,6 +42,7 @@ class User extends Authenticatable implements HasMedia
         'access_panel',
         'iso_2',
         'country',
+        'language',
     ];
 
     protected function casts(): array
@@ -60,6 +61,7 @@ class User extends Authenticatable implements HasMedia
             'access_panel' => GuardNameEnum::class,
             'iso_2' => 'string',
             'country' => 'string',
+            'language' => 'string',
         ];
     }
 

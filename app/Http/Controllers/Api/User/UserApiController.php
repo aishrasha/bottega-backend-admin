@@ -160,6 +160,39 @@ class UserApiController extends Controller
         }
     }
 
+    /**
+     * Update user language preference
+     */
+    public function updateLanguage(Request $request): JsonResponse
+    {
+        try {
+            $user = Auth::user();
+            if (!$user) {
+                return ApiResponseType::sendJsonResponse(false, 'labels.user_not_authenticated', []);
+            }
+
+            $validated = $request->validate([
+                'language' => 'required|string|in:it,en,de,es,fr,zh',
+            ]);
+
+            $user->language = strtolower($validated['language']);
+            $user->save();
+
+            // Set current locale dynamically for immediate response
+            \Illuminate\Support\Facades\App::setLocale($user->language);
+
+            return ApiResponseType::sendJsonResponse(
+                true,
+                'labels.language_updated_successfully',
+                new UserResource($user)
+            );
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return ApiResponseType::sendJsonResponse(false, 'labels.invalid_language', ['errors' => $e->errors()], 422);
+        } catch (\Throwable $e) {
+            return ApiResponseType::sendJsonResponse(false, 'labels.something_went_wrong', ['error' => $e->getMessage()], 500);
+        }
+    }
+
     protected function isDemoModeEnabled(): bool
     {
         try {

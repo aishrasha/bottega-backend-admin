@@ -23,6 +23,7 @@ class UserResource extends JsonResource
             'mobile' => $this->mobile,
             'country' => $this->country,
             'iso_2' => $this->iso_2,
+            'language' => $this->language ?? 'it',
             'wallet_balance' => $balance,
             'blocked_balance' => $blockedBalance,
             'available_balance' => number_format($balance - $blockedBalance, 2),
