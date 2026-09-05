@@ -23,7 +23,7 @@ class SellerSubscriptionObserver
             $old = (string) $subscription->getOriginal('status');
             $new = (string) $subscription->status;
 
-            $title = 'Subscription status updated';
+            $titleKey = 'labels.subscription_status_updated';
 
             $sellerUserId = $subscription->seller?->user?->id;
 
@@ -33,13 +33,12 @@ class SellerSubscriptionObserver
                     'type'    => NotificationTypeEnum::SYSTEM(),
                     'user_id' => $sellerUserId,
                     'sent_to' => 'seller',
-                    'title'   => $title,
-                    'message' => sprintf(
-                        'Your subscription for plan "%s" changed from %s to %s.',
-                        $subscription->plan?->name ?? 'N/A',
-                        $old,
-                        $new
-                    ),
+                    'title'   => __($titleKey),
+                    'message' => __('labels.subscription_status_changed_seller_msg', [
+                        'plan' => $subscription->plan?->name ?? 'N/A',
+                        'old'  => $old,
+                        'new'  => $new,
+                    ]),
                     'metadata' => [
                         'seller_subscription_id' => $subscription->id,
                         'plan_id' => $subscription->plan_id,
@@ -56,14 +55,13 @@ class SellerSubscriptionObserver
             app(NotificationService::class)->createNotification([
                 'type'    => NotificationTypeEnum::SYSTEM(),
                 'sent_to' => 'admin',
-                'title'   => $title,
-                'message' => sprintf(
-                    'Seller #%d subscription for plan "%s" changed from %s to %s.',
-                    $subscription->seller_id,
-                    $subscription->plan?->name ?? 'N/A',
-                    $old,
-                    $new
-                ),
+                'title'   => __($titleKey),
+                'message' => __('labels.seller_subscription_status_changed_admin_msg', [
+                    'seller_id' => $subscription->seller_id,
+                    'plan' => $subscription->plan?->name ?? 'N/A',
+                    'old'  => $old,
+                    'new'  => $new,
+                ]),
                 'metadata' => [
                     'seller_subscription_id' => $subscription->id,
                     'seller_id' => $subscription->seller_id,

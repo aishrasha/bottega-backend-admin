@@ -27,8 +27,8 @@ class NotificationService
             $type = $data['type'] ?? NotificationTypeEnum::GENERAL;
 
             $payload = [
-                'title' => $data['title'] ?? null,
-                'message' => $data['message'] ?? null,
+                'title' => !empty($data['title']) ? __($data['title']) : null,
+                'message' => !empty($data['message']) ? __($data['message']) : null,
                 'metadata' => $data['metadata'] ?? null,
                 'sent_to' => $data['sent_to'] ?? 'admin',
                 'store_id' => $data['store_id'] ?? null,
