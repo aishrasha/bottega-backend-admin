@@ -34,6 +34,11 @@ class UpdateProfileRequest extends FormRequest
                 'mimes:jpeg,png,jpg,webp',
                 'max:2048', // 2MB
             ],
+            'language' => [
+                'nullable',
+                'string',
+                'in:it,en,de,es,fr,zh',
+            ],
         ];
     }
 
