@@ -36,13 +36,7 @@ class VerifyUserRequest extends FormRequest
      */
     public function messages(): array
     {
-        return [
-            'type.required' => 'The type field is required.',
-            'type.in' => 'The type must be either email or mobile.',
-            'value.required' => 'The value field is required.',
-            'value.string' => 'The value must be a string.',
-            'value.max' => 'The value must not exceed 255 characters.',
-        ];
+        return [];
     }
 
     /**
@@ -53,8 +47,8 @@ class VerifyUserRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'type' => 'verification type',
-            'value' => 'verification value',
+            'type' => __('validation.attributes.type'),
+            'value' => __('validation.attributes.value'),
         ];
     }
 }

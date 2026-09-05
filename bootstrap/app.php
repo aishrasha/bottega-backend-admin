@@ -78,6 +78,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(prepend: [
             CheckMaintenanceMode::class,
             VerifyLicense::class,
+            SetLocale::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

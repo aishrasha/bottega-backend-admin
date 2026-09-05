@@ -34,6 +34,11 @@ class UpdateProfileRequest extends FormRequest
                 'mimes:jpeg,png,jpg,webp',
                 'max:2048', // 2MB
             ],
+            'language' => [
+                'nullable',
+                'string',
+                'in:it,en,de,es,fr,zh',
+            ],
         ];
     }
 
@@ -44,10 +49,7 @@ class UpdateProfileRequest extends FormRequest
      */
     public function messages(): array
     {
-        return [
-            'name.required' => 'The name field is required.',
-            'name.string' => 'The name must be a string.',
-        ];
+        return [];
     }
 
     /**
@@ -58,7 +60,7 @@ class UpdateProfileRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'name' => 'name',
+            'name' => __('validation.attributes.name'),
         ];
     }
 }

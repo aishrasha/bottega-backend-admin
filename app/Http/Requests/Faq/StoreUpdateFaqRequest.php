@@ -47,12 +47,15 @@ class StoreUpdateFaqRequest extends FormRequest
      */
     public function messages(): array
     {
+        return [];
+    }
+
+    public function attributes(): array
+    {
         return [
-            'question.required' => 'The question field is required.',
-            'question.max' => 'The question may not be greater than 1000 characters.',
-            'answer.required' => 'The answer field is required.',
-            'answer.max' => 'The answer may not be greater than 5000 characters.',
-            'status.in' => 'The status must be either active or inactive.',
+            'question' => __('validation.attributes.question'),
+            'answer' => __('validation.attributes.answer'),
+            'status' => __('validation.attributes.status'),
         ];
     }
 }
