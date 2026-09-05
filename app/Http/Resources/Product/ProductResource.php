@@ -68,8 +68,8 @@ class ProductResource extends JsonResource
             'updated_at' => $this->updated_at,
             'seller_ratings' => $stats,
             'store_status' => optional(
-                    $this->variants->first()?->storeProductVariants->first()?->store
-                )->checkStoreStatus() ?? [],
+                $this->relationLoaded('variants') ? $this->variants->first()?->storeProductVariants?->first()?->store : null
+            )->checkStoreStatus() ?? [],
             'variants' => ProductVariantResource::collection($this->whenLoaded('variants')),
             'attributes' => $this->getFormattedVariantAttributes(),
             // Custom Product Sections with nested fields (including image and pivot sort order)

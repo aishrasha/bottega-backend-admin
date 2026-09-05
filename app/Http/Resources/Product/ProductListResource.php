@@ -63,7 +63,7 @@ class ProductListResource extends JsonResource
             'metadata' => $this->metadata,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
-            'store_status' => $this->whenLoaded('variants')->first()->storeProductVariants->first()?->store->checkStoreStatus() ?? [],
+            'store_status' => optional($this->relationLoaded('variants') ? $this->variants->first()?->storeProductVariants?->first()?->store : null)->checkStoreStatus() ?? [],
             'variants' => ProductVariantResource::collection($this->whenLoaded('variants')),
             'attributes' => $this->getFormattedVariantAttributes(),
         ];
