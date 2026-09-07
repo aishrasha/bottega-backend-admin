@@ -181,6 +181,12 @@ class User extends Authenticatable implements HasMedia
 
     protected static function booted(): void
     {
+        static::creating(function ($user) {
+            if (empty($user->language)) {
+                $user->language = 'it';
+            }
+        });
+
         static::deleting(function ($user) {
             $user->clearMediaCollection(SpatieMediaCollectionName::PROFILE_IMAGE());
         });

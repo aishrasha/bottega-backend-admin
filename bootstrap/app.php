@@ -5,6 +5,7 @@ use App\Http\Middleware\CheckInstallation;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\EnsureSystemVendorTypeSelected;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\TranslateDynamicApiDataMiddleware;
 use App\Http\Middleware\StorageCorsMiddleware;
 use App\Http\Middleware\ValidateAdmin;
 use App\Http\Middleware\ValidateSeller;
@@ -73,12 +74,15 @@ return Application::configure(basePath: dirname(__DIR__))
         ], append: [
             SetLocale::class,
             StorageCorsMiddleware::class,
+            TranslateDynamicApiDataMiddleware::class,
         ]);
 
         $middleware->api(prepend: [
             CheckMaintenanceMode::class,
             VerifyLicense::class,
             SetLocale::class,
+        ], append: [
+            TranslateDynamicApiDataMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

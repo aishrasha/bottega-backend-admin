@@ -156,6 +156,9 @@ Route::get('currency', [CountryController::class, 'getCurrency']);
 Route::get('language/{locale}', function ($locale) {
     if (in_array($locale, ['en', 'es', 'fr', 'de', 'zh', 'it'])) {
         session()->put('locale', $locale);
+        if (auth()->check()) {
+            auth()->user()->update(['language' => $locale]);
+        }
     }
     return redirect()->back();
 })->name('set.language');

@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'welcome_back' => '欢迎回来',
     // System Settings Labels
     'system_settings' => '系统设置',
     'menu' => '菜单',

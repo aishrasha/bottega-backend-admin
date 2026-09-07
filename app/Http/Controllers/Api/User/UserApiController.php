@@ -173,6 +173,8 @@ class UserApiController extends Controller
 
             $validated = $request->validate([
                 'language' => 'required|string|in:it,en,de,es,fr,zh',
+            ], [
+                'language.in' => __('validation.in', ['attribute' => 'language']) ?? 'Please select a valid language code (it, en, de, es, fr, zh).',
             ]);
 
             $user->language = strtolower($validated['language']);

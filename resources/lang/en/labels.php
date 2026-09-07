@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'welcome_back' => 'Welcome back',
     'subscription_purchase_initiated' => 'Subscription purchase initiated',
     'subscription_purchase_initiated_seller_msg' => 'Your purchase for plan ":plan" (:amount :gateway) is :status.',
     'seller_subscription_purchase_initiated' => 'Seller subscription purchase initiated',

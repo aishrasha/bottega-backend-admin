@@ -173,6 +173,21 @@ class SellerOrderApiController extends Controller
     }
 
     /**
+     * Update order item status via request body parameters.
+     */
+    public function updateStatusBody(Request $request): JsonResponse
+    {
+        $id = $request->input('order_item_id') ?? $request->input('id');
+        $status = $request->input('status');
+
+        if (!$id || !$status) {
+            return ApiResponseType::sendJsonResponse(false, __('labels.invalid_parameters') ?? 'order_item_id and status parameters are required', [], 422);
+        }
+
+        return $this->updateStatus((int)$id, (string)$status);
+    }
+
+    /**
      * Update the status of a seller's order item.
      * $id refers to global order_items.id to align with existing web route behavior.
      */

@@ -1,6 +1,7 @@
 <?php
 
 return array (
+  'welcome_back' => 'Bentornato',
   'subscription_purchase_initiated' => 'Acquisto abbonamento avviato',
   'subscription_purchase_initiated_seller_msg' => 'Il tuo acquisto per il piano ":plan" (:amount :gateway) è :status.',
   'seller_subscription_purchase_initiated' => 'Acquisto abbonamento venditore avviato',
@@ -1110,7 +1111,7 @@ return array (
   'sku' => 'SKU',
   'item_sub_total' => 'Item Sub Totale',
   'edit_order' => 'Modifica ordine #',
-  'refresh' => 'Refresh',
+  'refresh' => 'Aggiorna',
   'is_rush_order' => 'Is Rush Delivery',
   'orders' => 'Ordini',
   'invalid_status' => 'Invalid Stato',

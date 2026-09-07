@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'welcome_back' => 'Bon retour',
     // System Settings Labels
     'system_settings' => 'Paramètres du Système',
     'menu' => 'Menu',

@@ -24,7 +24,7 @@
                         <div class="row gy-3">
                             <div class="col-12 col-sm d-flex flex-column justify-content-between">
                                 <div>
-                                    <h3 class="h2 text-capitalize">Welcome back, {{$user->name ?? "Power"}}</h3>
+                                    <h3 class="h2 text-capitalize">{{ __('labels.welcome_back') }}, {{$user->name ?? "Power"}}</h3>
                                 </div>
                                 <div>
                                     <div class="d-flex align-items-center">
@@ -391,7 +391,7 @@
                                         <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"></path>
                                         <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"></path>
                                     </svg>
-                                    Refresh
+                                    {{ __('labels.refresh') }}
                                 </button>
                             </div>
                         </div>

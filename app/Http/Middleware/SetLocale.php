@@ -24,36 +24,36 @@ class SetLocale
     {
         $locale = null;
 
-        // 1. Check HTTP request headers or query/body param
-        $headerLang = $request->header('lang') 
-            ?? $request->header('X-App-Locale') 
-            ?? $request->header('Accept-Language') 
-            ?? $request->input('lang') 
-            ?? $request->input('locale');
-
-        if ($headerLang) {
-            $parsedLocale = strtolower(substr(trim($headerLang), 0, 2));
-            if (in_array($parsedLocale, $this->supportedLocales, true)) {
-                $locale = $parsedLocale;
-            }
-        }
-
-        // 2. Check authenticated user's saved language preference if header wasn't set
-        if (!$locale) {
-            $user = $request->user() ?? auth('sanctum')->user();
-            if ($user && !empty($user->language)) {
-                $userLocale = strtolower(trim($user->language));
-                if (in_array($userLocale, $this->supportedLocales, true)) {
-                    $locale = $userLocale;
-                }
-            }
-        }
-
-        // 3. Check web session if present
-        if (!$locale && session()->has('locale')) {
+        // 1. Check web session if present (explicit web user selection)
+        if (session()->has('locale')) {
             $sessionLocale = strtolower(trim(session()->get('locale')));
             if (in_array($sessionLocale, $this->supportedLocales, true)) {
                 $locale = $sessionLocale;
+            }
+        }
+
+        // 2. Check authenticated user's saved language preference from users table
+        $user = $this->resolveUser($request);
+        if (!$locale && $user && !empty($user->language)) {
+            $userLocale = strtolower(trim($user->language));
+            if (in_array($userLocale, $this->supportedLocales, true)) {
+                $locale = $userLocale;
+            }
+        }
+
+        // 3. Check HTTP request headers or query/body param if locale not yet set
+        if (!$locale) {
+            $headerLang = $request->header('lang') 
+                ?? $request->header('X-App-Locale') 
+                ?? $request->header('Accept-Language') 
+                ?? $request->input('lang') 
+                ?? $request->input('locale');
+
+            if ($headerLang) {
+                $parsedLocale = strtolower(substr(trim($headerLang), 0, 2));
+                if (in_array($parsedLocale, $this->supportedLocales, true)) {
+                    $locale = $parsedLocale;
+                }
             }
         }
 
@@ -62,8 +62,45 @@ class SetLocale
             $locale = config('app.locale', 'it');
         }
 
+        // Synchronize authenticated user's language setting in DB if different
+        if ($user && $user->language !== $locale) {
+            try {
+                $user->update(['language' => $locale]);
+            } catch (\Throwable $e) {
+                // Ignore failure if read-only or during boot
+            }
+        }
+
         App::setLocale($locale);
 
         return $next($request);
+    }
+
+    /**
+     * Resolve authenticated user from Sanctum token or request.
+     */
+    protected function resolveUser(Request $request)
+    {
+        $user = $request->user();
+        if ($user) {
+            return $user;
+        }
+
+        try {
+            if ($token = $request->bearerToken()) {
+                $accessToken = \Laravel\Sanctum\PersonalAccessToken::findToken($token);
+                if ($accessToken && $accessToken->tokenable) {
+                    return $accessToken->tokenable;
+                }
+            }
+        } catch (\Throwable $e) {
+            // Ignore error
+        }
+
+        try {
+            return auth('sanctum')->user();
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 }
