@@ -6,8 +6,11 @@ use App\Enums\Order\OrderItemStatusEnum;
 use App\Enums\Product\ProductTypeEnum;
 use App\Enums\Product\ProductImageFitEnum;
 use App\Models\Store;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rules\Enum;
+use Illuminate\Validation\ValidationException;
 
 class StoreUpdateProductRequest extends FormRequest
 {
@@ -659,5 +662,97 @@ class StoreUpdateProductRequest extends FormRequest
             ->pluck('id')
             ->map(fn ($id) => (int)$id)
             ->all();
+    }
+
+    /**
+     * Handle a failed validation attempt and log every detail step by step.
+     *
+     * @param Validator $validator
+     * @return void
+     *
+     * @throws ValidationException
+     */
+    protected function failedValidation(Validator $validator): void
+    {
+        $errors = $validator->errors()->toArray();
+        $input = $this->all();
+
+        // Summarize uploaded files for detailed logging
+        $fileDetails = [];
+        foreach ($this->allFiles() as $key => $file) {
+            if (is_array($file)) {
+                $fileDetails[$key] = array_map(function ($f) {
+                    return $f ? [
+                        'name' => $f->getClientOriginalName(),
+                        'mime' => $f->getClientMimeType(),
+                        'size_bytes' => $f->getSize(),
+                    ] : null;
+                }, $file);
+            } elseif ($file) {
+                $fileDetails[$key] = [
+                    'name' => $file->getClientOriginalName(),
+                    'mime' => $file->getClientMimeType(),
+                    'size_bytes' => $file->getSize(),
+                ];
+            }
+        }
+
+        Log::error("================================================================================");
+        Log::error("[PRODUCT CREATION/UPDATE VALIDATION FAILED]");
+        Log::error("================================================================================");
+
+        Log::error("STEP 1: Request Overview", [
+            'url' => $this->fullUrl(),
+            'method' => $this->method(),
+            'ip' => $this->ip(),
+            'user_id' => $this->user()?->id,
+            'user_email' => $this->user()?->email,
+            'is_autosave' => $this->boolean('autosave') || $this->input('autosave') == 1,
+            'autoproduct_id' => $this->input('autoproduct_id'),
+            'product_id' => $this->input('product_id') ?? $this->input('id'),
+        ]);
+
+        Log::error("STEP 2: Core Product Input Fields Summary", [
+            'title' => $this->input('title'),
+            'category_id' => $this->input('category_id'),
+            'brand_id' => $this->input('brand_id'),
+            'type' => $this->input('type'),
+            'sales_method' => $this->input('sales_method'),
+            'unit' => $this->input('unit'),
+            'price' => $this->input('price'),
+            'discount_amount' => $this->input('discount_amount'),
+            'minimum_order_quantity' => $this->input('minimum_order_quantity'),
+            'quantity_step_size' => $this->input('quantity_step_size'),
+            'total_allowed_quantity' => $this->input('total_allowed_quantity'),
+            'weight' => $this->input('weight'),
+            'height' => $this->input('height'),
+            'length' => $this->input('length'),
+            'breadth' => $this->input('breadth'),
+            'stores' => $this->input('stores'),
+            'pricing' => $this->input('pricing'),
+            'variants_json' => $this->input('variants_json'),
+        ]);
+
+        Log::error("STEP 3: Uploaded Files Summary", $fileDetails);
+
+        Log::error("STEP 4: Complete Submitted Input Data", $input);
+
+        Log::error("STEP 5: Step-by-Step Validation Errors Breakdown (Total Errors: " . count($errors) . ")");
+        $step = 1;
+        foreach ($errors as $field => $fieldErrors) {
+            $submittedValue = $this->input($field);
+            $valueDisplay = is_array($submittedValue) || is_object($submittedValue)
+                ? json_encode($submittedValue)
+                : (string)$submittedValue;
+
+            Log::error("  [{$step}] Field: '{$field}'");
+            Log::error("      Submitted Value : " . ($valueDisplay !== '' ? $valueDisplay : '(empty/null)'));
+            Log::error("      Error Message(s): " . implode(" | ", $fieldErrors));
+            $step++;
+        }
+
+        Log::error("================================================================================");
+
+        parent::failedValidation($validator);
     }
 }
