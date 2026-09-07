@@ -5,6 +5,7 @@ namespace App\Http\Requests\Store;
 use App\Enums\BankAccountTypeEnum;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rules\Enum;
 
 class StoreStoreRequest extends FormRequest
@@ -22,6 +23,21 @@ class StoreStoreRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        $isAutosave = $this->boolean('autosave') || $this->input('autosave') == 1;
+
+        Log::info('StoreStoreRequest prepareForValidation: raw input', [
+            'autosave' => $this->input('autosave'),
+            'is_autosave_mode' => $isAutosave ? 1 : 0,
+            'autostore_id' => $this->input('autostore_id'),
+            'shipping_method' => $this->input('shipping_method'),
+            'available_days' => $this->input('available_days'),
+            'has_available_days' => $this->has('available_days'),
+        ]);
+
+        if ($this->has('shipping_method') && is_string($this->input('shipping_method'))) {
+            $this->merge(['shipping_method' => strtolower(trim($this->input('shipping_method')))]);
+        }
+
         // Nullify delivery-specific fields if pickup is selected
         if ($this->input('shipping_method') === 'pickup') {
             $this->merge([
@@ -30,6 +46,7 @@ class StoreStoreRequest extends FormRequest
                 'fixed_delivery_charge' => null,
                 'per_km_charge' => null,
                 'minimum_order_amount' => null,
+                'available_days' => null,
             ]);
         }
 
@@ -291,7 +308,7 @@ class StoreStoreRequest extends FormRequest
      *
      * @return array<string, ValidationRule|array|string>
      */
-    public function rules(): array
+   public function rules(): array
     {
         $isAutosave = $this->boolean('autosave') || $this->input('autosave') == 1;
 
@@ -300,18 +317,57 @@ class StoreStoreRequest extends FormRequest
                 'autosave' => 'nullable',
                 'autostore_id' => 'nullable|integer',
                 'name' => 'nullable|string|max:255',
+                'category_id' => 'nullable|integer|exists:categories,id',
                 'contact_email' => 'nullable|email|max:255',
-                'country' => 'nullable|string|max:100',
-                'contact_number' => 'nullable|numeric',
+                'country' => 'nullable|string|max:100|exists:countries,name',
+                'contact_number' => 'nullable|numeric|digits_between:7,15',
                 'address' => 'nullable|string|max:500',
                 'landmark' => 'nullable|string|max:255',
-                'city' => 'nullable|string|max:100',
-                'state' => 'nullable|string|max:100',
-                'zipcode' => 'nullable|string|max:20',
-                'latitude' => 'nullable|numeric',
-                'longitude' => 'nullable|numeric',
+                'city' => [
+                    'nullable',
+                    'string',
+                    'min:2',
+                    'max:100',
+                    function ($attribute, $value, $fail) {
+                        if ($value && in_array(strtolower(trim((string)$value)), ['test', 'testing', 'demo', 'asdf', 'qwerty', 'xyz'])) {
+                            $fail('please add correct city');
+                        }
+                    }
+                ],
+                'state' => [
+                    'nullable',
+                    'string',
+                    'min:2',
+                    'max:100',
+                    function ($attribute, $value, $fail) {
+                        if ($value && in_array(strtolower(trim((string)$value)), ['test', 'testing', 'demo', 'asdf', 'qwerty', 'xyz'])) {
+                            $fail('please add correct state');
+                        }
+                    }
+                ],
+                'zipcode' => [
+                    'nullable',
+                    'string',
+                    'max:20',
+                    function ($attribute, $value, $fail) {
+                        if (!$value) return;
+                        $country = strtolower(trim((string)$this->input('country')));
+                        $val = trim((string)$value);
+                        if ($country === 'india') {
+                            if (!preg_match('/^[1-9][0-9]{5}$/', $val)) {
+                                $fail('please add correct zipcode');
+                            }
+                        } else {
+                            if (!preg_match('/^[0-9A-Za-z\s\-]{3,10}$/', $val)) {
+                                $fail('please add correct zipcode');
+                            }
+                        }
+                    }
+                ],
+                'latitude' => 'nullable|numeric|between:-90,90',
+                'longitude' => 'nullable|numeric|between:-180,180',
                 'available_days' => 'nullable|array',
-                'available_days.*.day' => 'nullable|string',
+                'available_days.*.day' => 'nullable|string|in:monday,tuesday,wednesday,thursday,friday,saturday,sunday',
                 'available_days.*.status' => 'nullable|boolean',
                 'available_days.*.open' => 'nullable|string',
                 'available_days.*.close' => 'nullable|string',
@@ -319,26 +375,30 @@ class StoreStoreRequest extends FormRequest
                 'available_days.*.slots.*.open' => 'nullable|string',
                 'available_days.*.slots.*.close' => 'nullable|string',
                 'timing' => 'nullable|array',
-                'timing.*.day' => 'nullable|string',
+                'timing.*.day' => 'nullable|string|in:monday,tuesday,wednesday,thursday,friday,saturday,sunday',
                 'timing.*.status' => 'nullable|boolean',
-                'timing.*.open' => 'nullable|string',
-                'timing.*.close' => 'nullable|string',
+                'timing.*.open' => $this->timingOpenRule('timing'),
+                'timing.*.close' => $this->timingCloseRule('timing'),
                 'timing.*.slots' => 'nullable|array',
                 'timing.*.slots.*.open' => 'nullable|string',
                 'timing.*.slots.*.close' => 'nullable|string',
                 'store_logo' => 'nullable|file|mimes:jpeg,png,jpg,webp|max:1024',
+                'store_banner' => 'nullable|file|mimes:jpeg,png,jpg,webp|max:1024',
+                'address_proof' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:2048',
+                'voided_check' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:2048',
                 'category_id' => 'nullable|integer',
                 'description' => 'nullable|string|max:150',
                 'short_description' => 'nullable|string|max:150',
                 'tax_number' => 'nullable|string|max:50',
                 'iban_number' => 'nullable|string|max:50',
                 'stripe_number' => 'nullable|string|max:255',
-                'shipping_method' => 'nullable|string',
-                'delivery_radius' => 'nullable|numeric',
-                'shipping_cost_type' => 'nullable|string',
-                'fixed_delivery_charge' => 'nullable|numeric',
-                'per_km_charge' => 'nullable|numeric',
-                'minimum_order_amount' => 'nullable|numeric',
+                'shipping_method' => 'nullable|string|in:delivery,pickup,both',
+                'delivery_radius' => 'nullable|numeric|min:0',
+                'order_preparation_time' => 'nullable|integer|min:0',
+                'shipping_cost_type' => 'nullable|string|in:fixed,radius_based,free_over_amount,free',
+                'fixed_delivery_charge' => 'nullable|numeric|min:0',
+                'per_km_charge' => 'nullable|numeric|min:0',
+                'minimum_order_amount' => 'nullable|numeric|min:0',
             ];
         }
 
@@ -399,9 +459,9 @@ class StoreStoreRequest extends FormRequest
             'timing.*.close' =>  $this->timingCloseRule('timing'),
             // 'available_days' => 'required|array|min:1',
             // 'available_days.*' => 'required|string',
-            'available_days' => 'required|array|min:1',
-            'available_days.*.day' => 'required|string',
-            'available_days.*.status' => 'required|boolean',
+            'available_days' => 'required_if:shipping_method,delivery,both|nullable|array',
+            'available_days.*.day' => 'required_with:available_days|string',
+            'available_days.*.status' => 'required_with:available_days|boolean',
             'available_days.*.open' => 'nullable|string',
             'available_days.*.close' => 'nullable|string',
             'available_days.*.slots' => 'nullable|array',
@@ -454,6 +514,97 @@ class StoreStoreRequest extends FormRequest
             'zipcode.required' => 'please add correct zipcode',
             'zipcode.regex' => 'please add correct zipcode',
         ];
+    }
+
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            if ($this->has('timing')) {
+                $timing = $this->input('timing');
+                if (is_array($timing)) {
+                    foreach ($timing as $index => $item) {
+                        if (!is_array($item)) continue;
+                        $rawStatus = $item['status'] ?? null;
+                        $statusBool = $rawStatus === true || $rawStatus === 'true' || $rawStatus === 1 || $rawStatus === '1' || $rawStatus === 'active';
+
+                        if ($statusBool) {
+                            $openVal = isset($item['open']) ? trim((string)$item['open']) : (isset($item['open_time']) ? trim((string)$item['open_time']) : '');
+                            $closeVal = isset($item['close']) ? trim((string)$item['close']) : (isset($item['close_time']) ? trim((string)$item['close_time']) : '');
+
+                            if ($openVal === '' || $closeVal === '') {
+                                $dayName = ucfirst($item['day'] ?? ("Day " . ($index + 1)));
+                                $validator->errors()->add(
+                                    "timing.$index.open",
+                                    "$dayName opening and closing times are required when timing status is true."
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+
+            if ($this->input('shipping_method') !== 'pickup' && $this->has('available_days')) {
+                $days = $this->input('available_days');
+                if (is_array($days)) {
+                    foreach ($days as $index => $item) {
+                        if (!is_array($item)) continue;
+                        $rawStatus = $item['status'] ?? null;
+                        $statusBool = $rawStatus === true || $rawStatus === 'true' || $rawStatus === 1 || $rawStatus === '1' || $rawStatus === 'active';
+
+                        if ($statusBool) {
+                            $openVal = isset($item['open']) ? trim((string)$item['open']) : (isset($item['open_time']) ? trim((string)$item['open_time']) : '');
+                            $closeVal = isset($item['close']) ? trim((string)$item['close']) : (isset($item['close_time']) ? trim((string)$item['close_time']) : '');
+                            $slots = isset($item['slots']) && is_array($item['slots']) ? $item['slots'] : [];
+
+                            $hasValidSlot = false;
+                            if ($openVal !== '' && $closeVal !== '') {
+                                $hasValidSlot = true;
+                            }
+                            if (!$hasValidSlot && !empty($slots)) {
+                                foreach ($slots as $s) {
+                                    if (is_array($s)) {
+                                        $sOpen = isset($s['open']) ? trim((string)$s['open']) : (isset($s['start']) ? trim((string)$s['start']) : '');
+                                        $sClose = isset($s['close']) ? trim((string)$s['close']) : (isset($s['end']) ? trim((string)$s['end']) : '');
+                                        if ($sOpen !== '' && $sClose !== '') {
+                                            $hasValidSlot = true;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (!$hasValidSlot) {
+                                $dayName = ucfirst($item['day'] ?? ("Day " . ($index + 1)));
+                                $validator->errors()->add(
+                                    "available_days.$index.open",
+                                    "$dayName is marked active for delivery/pickup schedule (available_days) but has no slot open and close times."
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+
+            $isAutosave = $this->boolean('autosave') || $this->input('autosave') == 1;
+
+            if ($validator->errors()->any()) {
+                Log::warning('StoreStoreRequest: validation FAILED', [
+                    'autosave'        => $this->input('autosave'),
+                    'is_autosave_mode'=> $isAutosave ? 1 : 0,
+                    'autostore_id'    => $this->input('autostore_id'),
+                    'shipping_method' => $this->input('shipping_method'),
+                    'available_days'  => $this->input('available_days'),
+                    'errors'          => $validator->errors()->toArray(),
+                ]);
+            } else {
+                Log::info('StoreStoreRequest: validation PASSED', [
+                    'autosave'        => $this->input('autosave'),
+                    'is_autosave_mode'=> $isAutosave ? 1 : 0,
+                    'shipping_method' => $this->input('shipping_method'),
+                ]);
+            }
+        });
     }
 
     private function timingOpenRule(string $timingKey): array

@@ -334,13 +334,13 @@ trait AuthTrait
             $request->user()->currentAccessToken()->delete();
             return ApiResponseType::sendJsonResponse(
                 success: true,
-                message: 'labels.logout_successful',
+                message: __('labels.logout_successful'),
                 data: []
             );
         } catch (\Exception $e) {
             return ApiResponseType::sendJsonResponse(
                 success: false,
-                message: 'labels.logout_failed',
+                message: __('labels.logout_failed'),
             );
         }
     }

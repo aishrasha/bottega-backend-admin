@@ -17,11 +17,11 @@
                     <i class="ti ti-circle-check text-success"></i>
                 </div>
                 <h2 class="h2 mb-2 text-success">Stripe Express Connected!</h2>
-                <p class="text-muted mb-4">Your account is connected successfully. Redirecting to Express Dashboard...</p>
+                <p class="text-muted mb-4">Your account is connected successfully.</p>
                 
-                <div class="mb-3">
+                <!-- <div class="mb-3">
                     <div class="spinner-border text-primary" role="status"></div>
-                </div>
+                </div> -->
 
                 <!-- <div>
                     <a href="{{ $dashboard_url ?? route('seller.dashboard') }}" class="btn btn-primary">

@@ -133,11 +133,10 @@ class StoreUpdateProductRequest extends FormRequest
                 'pricing' => 'nullable',
                 'variants_json' => 'nullable',
                 'custom_sections_json' => 'nullable|json',
-                'weight' => 'nullable|min:0',
-                'height' => 'nullable|min:0',
-                'length' => 'nullable|min:0',
-                'breadth' => 'nullable|min:0',
-                'barcode' => 'nullable|string',
+                'weight' => 'nullable|numeric|min:0',
+                'height' => 'nullable|numeric|min:0',
+                'length' => 'nullable|numeric|min:0',
+                'breadth' => 'nullable|numeric|min:0',
             ];
         }
 
@@ -147,7 +146,7 @@ class StoreUpdateProductRequest extends FormRequest
             // MANDATORY FIELDS:
             'title' => 'required|string|max:255',
             'category_id' => 'required|exists:categories,id',
-            'short_description' => 'required|string|max:255',
+            'short_description' => 'nullable|string|max:255',
             'main_image' => 'required|file|mimes:jpg,jpeg,png,webp|max:2048',
 
             // ALL OTHER FIELDS ARE NULLABLE:
@@ -248,9 +247,14 @@ class StoreUpdateProductRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function ($validator) {
-            if ($this->boolean('autosave') || $this->input('autosave') == 1) {
+              $isAutosave = $this->boolean('autosave') || $this->input('autosave') == 1;
+            if ($isAutosave) {
+                // If autosave mode, only validate quantity logic if any quantity field is passed
+                if ($this->has('minimum_order_quantity') || $this->has('quantity_step_size') || $this->has('total_allowed_quantity')) {
+                    $this->validateQuantityLogic($validator);
+                }
                 return;
-            }
+            }            
             $this->validateQuantityLogic($validator);
 
             $pricingArr = $this->validatePricingJsonStructure($validator);
@@ -279,7 +283,7 @@ class StoreUpdateProductRequest extends FormRequest
      * @param $validator
      * @return void
      */
-    protected function validateQuantityLogic($validator): void
+     protected function validateQuantityLogic($validator): void
     {
         $minQty = $this->input('minimum_order_quantity');
         $stepQty = $this->input('quantity_step_size');

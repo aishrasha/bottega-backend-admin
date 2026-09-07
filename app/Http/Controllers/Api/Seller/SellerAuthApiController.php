@@ -56,14 +56,14 @@ class SellerAuthApiController
 
             return ApiResponseType::sendJsonResponse(
                 true,
-                'labels.seller_created_successfully',
+                __('labels.seller_created_successfully'),
                 $seller,
                 201
             );
         } catch (ValidationException $e) {
             return ApiResponseType::sendJsonResponse(
                 success: false,
-                message: $e->validator->errors()->first() ?: 'labels.validation_failed',
+                message: $e->validator->errors()->first() ?: __('labels.validation_failed'),
                 data: null,
                 status: 422
             );
@@ -71,7 +71,7 @@ class SellerAuthApiController
             $statusCode = ($e->getCode() >= 400 && $e->getCode() <= 599) ? (int)$e->getCode() : 422;
             return ApiResponseType::sendJsonResponse(
                 success: false,
-                message: $e->getMessage() ?: 'labels.seller_creation_failed',
+                message: $e->getMessage() ?: __('labels.seller_creation_failed'),
                 data: null,
                 status: $statusCode
             );

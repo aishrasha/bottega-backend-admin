@@ -111,6 +111,11 @@ class SellerStoreApiController extends Controller
     public function store(StoreStoreRequest $request): JsonResponse
     {
         try {
+            Log::info('SellerStoreApiController@store called', [
+                'shipping_method' => $request->input('shipping_method'),
+                'raw_all' => $request->all(),
+            ]);
+
             $this->authorize('create', Store::class);
             $user = auth()->user();
             $seller = $user?->seller();
@@ -131,8 +136,10 @@ class SellerStoreApiController extends Controller
         } catch (AuthorizationException) {
             return ApiResponseType::sendJsonResponse(false, __('labels.permission_denied'), [], 403);
         } catch (\RuntimeException $e) {
+            Log::error('SellerStoreApiController@store RuntimeException', ['error' => $e->getMessage()]);
             return ApiResponseType::sendJsonResponse(false, $e->getMessage(), [], 422);
         } catch (\Throwable $e) {
+            Log::error('SellerStoreApiController@store Throwable', ['error' => $e->getMessage()]);
             return ApiResponseType::sendJsonResponse(false, __('labels.error_creating_store') ?? $e->getMessage(), ['error' => $e->getMessage()], 500);
         }
     }
@@ -143,6 +150,12 @@ class SellerStoreApiController extends Controller
     public function update(UpdateStoreRequest $request, int $id): JsonResponse
     {
         try {
+            Log::info('SellerStoreApiController@update called', [
+                'id' => $id,
+                'shipping_method' => $request->input('shipping_method'),
+                'raw_all' => $request->all(),
+            ]);
+
             $user = auth()->user();
             $seller = $user?->seller();
             if (!$seller) {
@@ -156,8 +169,10 @@ class SellerStoreApiController extends Controller
         } catch (AuthorizationException) {
             return ApiResponseType::sendJsonResponse(false, __('labels.permission_denied'), [], 403);
         } catch (\RuntimeException $e) {
+            Log::error('SellerStoreApiController@update RuntimeException', ['error' => $e->getMessage()]);
             return ApiResponseType::sendJsonResponse(false, $e->getMessage(), [], 422);
         } catch (\Throwable $e) {
+            Log::error('SellerStoreApiController@update Throwable', ['error' => $e->getMessage()]);
             return ApiResponseType::sendJsonResponse(false, __('labels.error_updating_store') ?? $e->getMessage(), ['error' => $e->getMessage()], 500);
         }
     }
@@ -226,7 +241,7 @@ class SellerStoreApiController extends Controller
     {
         return ApiResponseType::sendJsonResponse(
             success: true,
-            message: 'stores enums fetched successfully',
+            message: __('labels.stores_enums_fetched_successfully'),
             data: [
                 'status' => StoreStatusEnum::values(),
                 'visibility_status' => StoreVisibilityStatusEnum::values(),

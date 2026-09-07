@@ -258,7 +258,7 @@ class SellerProductApiController extends Controller
             $this->authorize('delete', $product);
 
             if ($product->hasPendingOrders()) {
-                return ApiResponseType::sendJsonResponse(false, 'labels.product_cannot_be_deleted_pending_orders_exist', [], 422);
+                return ApiResponseType::sendJsonResponse(false, __('labels.product_cannot_be_deleted_pending_orders_exist'), [], 422);
             }
 
             $sellerId = $product->seller_id;
@@ -288,7 +288,7 @@ class SellerProductApiController extends Controller
     {
         return ApiResponseType::sendJsonResponse(
             success: true,
-            message: 'Product enums fetched successfully',
+            message: __('labels.product_enums_fetched_successfully'),
             data: [
                 'type' => ProductTypeEnum::values(),
                 'status' => ProductStatusEnum::values(),
@@ -319,20 +319,20 @@ class SellerProductApiController extends Controller
 
             return ApiResponseType::sendJsonResponse(
                 success: true,
-                message: "Product status updated to {$newStatus} successfully",
+                message: __('labels.product_status_updated'),
                 data: [
                     'id' => $product->id,
                     'status' => $product->status,
                 ]
             );
         } catch (AuthorizationException $e) {
-            return ApiResponseType::sendJsonResponse(success: false, message: 'labels.permission_denied', data: []);
+            return ApiResponseType::sendJsonResponse(success: false, message: __('labels.permission_denied'), data: []);
         } catch (ModelNotFoundException $e) {
-            return ApiResponseType::sendJsonResponse(success: false, message: 'labels.product_not_found', data: []);
+            return ApiResponseType::sendJsonResponse(success: false, message: __('labels.product_not_found'), data: []);
         } catch (ValidationException $e) {
             return ApiResponseType::sendJsonResponse(success: false, message: $e->getMessage(), data: ['errors' => $e->errors()]);
         } catch (\Exception $e) {
-            return ApiResponseType::sendJsonResponse(success: false, message: 'labels.something_went_wrong', data: ['error' => $e->getMessage()]);
+            return ApiResponseType::sendJsonResponse(success: false, message: __('labels.something_went_wrong'), data: ['error' => $e->getMessage()]);
         }
     }
 }
