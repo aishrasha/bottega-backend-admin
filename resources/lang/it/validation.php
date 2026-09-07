@@ -213,6 +213,8 @@ return array (
     'international_shipping_charges' => 'spese di spedizione internazionali',
     'return_replacement_policy' => 'politica di reso e sostituzione',
     'refund_policy' => 'politica di rimborso',
+    'contact_number' => 'numero di contatto',
+    'contact_email' => 'email di contatto',
     'terms_and_conditions' => 'termini e condizioni',
     'delivery_policy' => 'politica di consegna',
   ),

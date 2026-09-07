@@ -105,6 +105,15 @@ return [
     |
     */
 
-    'attributes' => [],
+    'attributes' => [
+        'contact_number' => 'número de contacto',
+        'contact_email' => 'correo de contacto',
+        'name' => 'nombre de la tienda',
+        'address' => 'dirección',
+        'city' => 'ciudad',
+        'state' => 'estado',
+        'zipcode' => 'código postal',
+        'country' => 'país',
+    ],
 
 ];
