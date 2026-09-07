@@ -955,6 +955,24 @@ class StripeController extends Controller
 
             /*
         |--------------------------------------------------------------------------
+        | Resolve Seller Language / Locale
+        |--------------------------------------------------------------------------
+        */
+            $sellerLocale = $request->input('locale')
+                ?? $request->input('language')
+                ?? $user->language
+                ?? app()->getLocale()
+                ?? 'it';
+
+            $sellerLocale = strtolower(substr($sellerLocale, 0, 2));
+
+            $onboardingUrl = $accountLink->url;
+            if (!str_contains($onboardingUrl, 'locale=')) {
+                $onboardingUrl .= (str_contains($onboardingUrl, '?') ? '&' : '?') . 'locale=' . $sellerLocale;
+            }
+
+            /*
+        |--------------------------------------------------------------------------
         | STEP 8:
         | Return Response
         |--------------------------------------------------------------------------
@@ -969,9 +987,9 @@ class StripeController extends Controller
 
                     'dashboard_url' => null,
 
-                    'onboarding_url' => $accountLink->url,
+                    'onboarding_url' => $onboardingUrl,
 
-                    'url' => $accountLink->url,
+                    'url' => $onboardingUrl,
                 ]
             );
         } catch (\Stripe\Exception\ApiErrorException $e) {
