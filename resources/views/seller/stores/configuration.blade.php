@@ -18,7 +18,7 @@
 
 @section('seller-content')
     <div class="page-wrapper">
-        @include('components.page_header', ['title' => $store->name . ' Store Configuration', 'step' => 2])
+        @include('components.page_header', ['title' => $store->name . ' ' . __('labels.store_configuration'), 'step' => 2])
 
         <!-- BEGIN PAGE BODY -->
         <!-- resources/views/admin/sellers/form.blade.php -->
@@ -75,7 +75,7 @@
                                                             @foreach(StoreStatusEnum::values() as $status)
                                                                 <option
                                                                     value="{{$status}}" {{ $store->status == $status ? 'selected' : '' }}>
-                                                                    {{$status}}
+                                                                    {{ __('labels.' . strtolower($status)) }}
                                                                 </option>
                                                             @endforeach
                                                         </select>
@@ -140,58 +140,54 @@
                                         </div>
                                     </div>
 
-                                    <!-- Policies -->
-                                    <div class="card mb-4" id="pills-policies">
-                                        <div class="card-header">
-                                            <h4 class="card-title">{{ __('labels.policies') }}</h4>
-                                        </div>
-                                        <div class="card-body">
-                                            <div class="row">
-                                                <div class="col-md-6">
-                                                    <div class="mb-3">
-                                                        <label
-                                                            class="form-label">{{ __('labels.promotional_text') }}</label>
-                                                        <textarea class="hugerte-mytextarea" name="promotional_text"
-                                                                  placeholder="{{ __('labels.enter_promotional_text') }}">{{ old('promotional_text', $store->promotional_text ?? '') }}</textarea>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-6">
-                                                    <div class="mb-3">
-                                                        <label
-                                                            class="form-label required">{{ __('labels.return_replacement_policy') }}</label>
-                                                        <textarea class="hugerte-mytextarea"
-                                                                  name="return_replacement_policy"
-                                                                  placeholder="{{ __('labels.enter_return_replacement_policy') }}">{{ old('return_replacement_policy', $store->return_replacement_policy ?? '') }}</textarea>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="row">
-                                                <div class="col-md-6">
-                                                    <div class="mb-3">
-                                                        <label
-                                                            class="form-label required">{{ __('labels.refund_policy') }}</label>
-                                                        <textarea class="hugerte-mytextarea" name="refund_policy"
-                                                                  placeholder="{{ __('labels.enter_refund_policy') }}">{{ old('refund_policy', $store->refund_policy ?? '') }}</textarea>
-                                                    </div>
-                                                </div>
-                                                <div class="col-md-6">
-                                                    <div class="mb-3">
-                                                        <label
-                                                            class="form-label required">{{ __('labels.terms_and_conditions') }}</label>
-                                                        <textarea class="hugerte-mytextarea" name="terms_and_conditions"
-                                                                  placeholder="{{ __('labels.enter_terms_and_conditions') }}">{{ old('terms_and_conditions', $store->terms_and_conditions ?? '') }}</textarea>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <div class="mb-3">
-                                                <label
-                                                    class="form-label required">{{ __('labels.delivery_policy') }}</label>
-                                                <textarea class="hugerte-mytextarea" name="delivery_policy"
-                                                          placeholder="{{ __('labels.enter_delivery_policy') }}">{{ old('delivery_policy', $store->delivery_policy ?? '') }}</textarea>
-                                            </div>
-                                        </div>
-                                    </div>
+                                     <!-- Policies -->
+                                     <div class="card mb-4" id="pills-policies">
+                                         <div class="card-header">
+                                             <h4 class="card-title">{{ __('labels.policies') }}</h4>
+                                         </div>
+                                         <div class="card-body">
+                                             <div class="row">
+                                                 <div class="col-md-6">
+                                                     <div class="mb-3">
+                                                         <label
+                                                             class="form-label">{{ __('labels.promotional_text') }}</label>
+                                                         <textarea class="hugerte-mytextarea" name="promotional_text"
+                                                                   placeholder="{{ __('labels.enter_promotional_text') }}">{{ old('promotional_text', $store->promotional_text ?? '') }}</textarea>
+                                                     </div>
+                                                 </div>
+                                                 <div class="col-md-6">
+                                                     <div class="mb-3">
+                                                         <label
+                                                             class="form-label required">{{ __('labels.refund_policy') }}</label>
+                                                         <textarea class="hugerte-mytextarea" name="refund_policy"
+                                                                   placeholder="{{ __('labels.enter_refund_policy') }}">{{ old('refund_policy', $store->refund_policy ?? '') }}</textarea>
+                                                     </div>
+                                                 </div>
+                                             </div>
+                                             <div class="row">
+                                                 <div class="col-md-6">
+                                                     <div class="mb-3">
+                                                         <label
+                                                             class="form-label required">{{ __('labels.terms_and_conditions') }}</label>
+                                                         <textarea class="hugerte-mytextarea" name="terms_and_conditions"
+                                                                   placeholder="{{ __('labels.enter_terms_and_conditions') }}">{{ old('terms_and_conditions', $store->terms_and_conditions ?? '') }}</textarea>
+                                                     </div>
+                                                 </div>
+                                                 <div class="col-md-6">
+                                                     <div class="mb-3">
+                                                         <label
+                                                             class="form-label required">{{ __('labels.delivery_policy') }}</label>
+                                                         <textarea class="hugerte-mytextarea" name="delivery_policy"
+                                                                   placeholder="{{ __('labels.enter_delivery_policy') }}">{{ old('delivery_policy', $store->delivery_policy ?? '') }}</textarea>
+                                                     </div>
+                                                 </div>
+                                             </div>
+                                             {{-- <div class="mb-3">
+                                                 <label class="form-label required">{{ __('labels.return_replacement_policy') }}</label>
+                                                 <textarea class="hugerte-mytextarea" name="return_replacement_policy" placeholder="{{ __('labels.enter_return_replacement_policy') }}">{{ old('return_replacement_policy', $store->return_replacement_policy ?? '') }}</textarea>
+                                             </div> --}}
+                                         </div>
+                                     </div>
 
                                     <!-- Metadata -->
                                     <div class="card mb-4" id="pills-metadata">
@@ -210,7 +206,7 @@
                                     <div class="card-footer text-end">
                                         <div class="d-flex">
                                             <button type="submit"
-                                                    class="btn btn-primary ms-auto">Submit
+                                                    class="btn btn-primary ms-auto">{{ __('labels.submit') }}
                                             </button>
                                         </div>
                                     </div>

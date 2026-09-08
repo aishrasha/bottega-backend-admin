@@ -30,7 +30,7 @@ class StoreStoreConfigurationRequest extends FormRequest
             'description' => 'nullable|string',
             'about_us' => 'nullable|string',
             'promotional_text' => 'nullable|string',
-            'return_replacement_policy' => 'required|string',
+            'return_replacement_policy' => 'nullable|string',
             'refund_policy' => 'required|string',
             'terms_and_conditions' => 'required|string',
             'delivery_policy' => 'required|string',

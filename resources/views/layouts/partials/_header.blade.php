@@ -13,7 +13,7 @@
     <div class="container-xl navbar align-items-end py-2 px-2">
         <div
             class="d-flex align-items-center gap-1 fw-medium flex-wrap">{{ $systemSettings['appName'] ?? "Hyperlocal" }}
-            <span class="badge text-capitalize bg-azure-lt"> {{$systemSettings['systemVendorType'] ?? ""}} Vendor</span>
+            <span class="badge text-capitalize bg-azure-lt">{{ __('labels.' . strtolower($systemSettings['systemVendorType'] ?? 'multiple') . '_vendor') }}</span>
         </div>
         <div class="">
             <!-- Page title actions -->
@@ -65,10 +65,18 @@
                             <a href="{{ route('seller.subscription-plans.current') }}"
                                class="btn btn-pill me-3 align-items-center btn-sm"
                                title="{{ __('labels.current_subscription') }}">
+                                @php
+                                    $statusStr = strtolower((string)$activeSub->status);
+                                    $translatedStatus = \Illuminate\Support\Facades\Lang::has('labels.' . $statusStr) ? __('labels.' . $statusStr) : (string)$activeSub->status;
+                                    
+                                    $planRaw = $activeSub->plan?->name;
+                                    $planKey = $planRaw ? strtolower(trim($planRaw)) : '';
+                                    $translatedPlan = (!empty($planKey) && \Illuminate\Support\Facades\Lang::has('labels.' . $planKey)) ? __('labels.' . $planKey) : ($planRaw ?? __('labels.plan'));
+                                @endphp
                                 <span
-                                    class="badge {{ $activeSub->badgeClass() }} text-uppercase me-2">{{ (string)$activeSub->status }}</span>
+                                    class="badge {{ $activeSub->badgeClass() }} text-uppercase me-2">{{ $translatedStatus }}</span>
                                 <span class="text-truncate d-none d-md-inline-flex"
-                                      style="max-width: 180px;">{{ $activeSub->plan?->name ?? __('labels.plan') }}</span>
+                                      style="max-width: 180px;">{{ $translatedPlan }}</span>
                             </a>
                         @elseif($canViewSubscriptions)
                             <a href="{{ route('seller.subscription-plans.index') }}"

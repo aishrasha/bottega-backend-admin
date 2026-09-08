@@ -24,8 +24,25 @@ class SetLocale
     {
         $locale = null;
 
-        // 1. Check web session if present (explicit web user selection)
-        if (session()->has('locale')) {
+        // 1. Check if token is provided in request (query or bearer token)
+        $rawToken = $request->query('token') ?? $request->bearerToken();
+        if (!empty($rawToken)) {
+            try {
+                $accessToken = \Laravel\Sanctum\PersonalAccessToken::findToken($rawToken);
+                if ($accessToken && $accessToken->tokenable && !empty($accessToken->tokenable->language)) {
+                    $tokenLocale = strtolower(trim($accessToken->tokenable->language));
+                    if (in_array($tokenLocale, $this->supportedLocales, true)) {
+                        $locale = $tokenLocale;
+                        session(['locale' => $locale]);
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Ignore error
+            }
+        }
+
+        // 2. Check web session if present (explicit web user selection)
+        if (!$locale && session()->has('locale')) {
             $sessionLocale = strtolower(trim(session()->get('locale')));
             if (in_array($sessionLocale, $this->supportedLocales, true)) {
                 $locale = $sessionLocale;
